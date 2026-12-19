@@ -6,14 +6,21 @@
       "name": "容器服务",
       "category": "容器与 Kubernetes",
       "summary": "面向 Kubernetes 场景的节点选型、成本评估与 GPU 接入。",
-      "intro": "查阅原生节点选型、超级节点 GPU 接入和海光 DCU 操作指南。",
+      "intro": "先看节点选型，再查原生节点能力与成本、超级节点 GPU 接入和海光 DCU 操作指南。",
       "documents": [
         {
-          "slug": "native-node-guide",
+          "slug": "node-selection-guide",
           "type": "选型指南",
-          "title": "TKE 原生节点选型指南",
-          "summary": "了解节点放大、冷内存压缩和托管运维，按场景比较友商方案，用计费用量测算增值服务费能否回本。",
-          "topics": ["节点提密", "产品计费", "友商对比", "回本测算"]
+          "title": "TKE 节点选型指南",
+          "summary": "按负载判断是用 Serverless Pod 还是保留节点池，了解超级节点与原生节点如何选择、何时组合使用。",
+          "topics": ["节点选型", "超级节点", "原生节点"]
+        },
+        {
+          "slug": "native-node-guide",
+          "type": "产品指南",
+          "title": "TKE 原生节点指南",
+          "summary": "深入了解原生节点六类能力、节点池同类方案、CXM／CVM 计费和存量迁移成本。",
+          "topics": ["原生节点", "产品能力", "同类对比", "成本测算"]
         },
         {
           "slug": "super-node-gpu-guide",
@@ -55,5 +62,5 @@
       ]
     }
   ],
-  "featured": "tke/native-node-guide"
+  "featured": "tke/node-selection-guide"
 }

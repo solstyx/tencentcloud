@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="按工作负载选择 TKE 节点：适配 Serverless Pod 时优先选超级节点，需要节点池时推荐原生节点。了解同集群组合与接入前检查。">
+  <meta name="theme-color" content="#ffffff">
+  <title>TKE 节点选型指南｜超级节点与原生节点</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/site-icon.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="../../"><img class="brand-mark" src="../../assets/site-icon.svg" alt="" width="35" height="35"><span>腾讯云产品选型文档</span></a>
+    <nav aria-label="主导航"><a href="../">返回产品页</a></nav>
+  </div></header>
+  <main id="main" tabindex="-1">
+    <div class="wrap guide-shell">
+      <nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">容器服务 · TKE</a><span aria-hidden="true">/</span><span aria-current="page">节点选型</span></nav>
+      <header class="article-head">
+        <div class="guide-kicker"><span class="eyebrow">TKE / 节点选型</span><span class="section-route">DECISION GUIDE</span></div>
+        <h1 id="title">TKE 节点选型指南</h1>
+        <div class="guide-entry">
+          <p><strong>接受 Serverless Pod、且负载适配，优先选超级节点；不采用 Serverless Pod、需要节点池，推荐原生节点。</strong> 按工作负载选择，不必让整个集群只用一种节点。</p>
+          <nav class="choice-pair" aria-label="两条节点选型路径">
+            <a href="#serverless"><span>按 Pod 交付</span><strong>TKE 超级节点</strong><small>按规格和副本规划 Pod 容量，不用自行管理底层工作节点。</small></a>
+            <a href="#native"><span>保留节点池</span><strong>TKE 原生节点</strong><small>在节点池维度选机型、控制调度和安排维护，再按需开启资源优化。</small></a>
+          </nav>
+        </div>
+      </header>
+      <div class="reading-grid">
+        <aside class="reading-toc"><details open><summary>本文目录</summary><nav aria-label="本文目录"><ul>
+          <li><a class="toc-parent" href="#selection">1. 按负载决定交付方式</a></li>
+          <li><a class="toc-parent" href="#serverless">2. 超级节点的接入与计费</a></li>
+          <li><a class="toc-parent" href="#native">3. 何时保留原生节点池</a></li>
+          <li><a class="toc-parent" href="#next">4. 确认接入条件</a></li>
+        </ul></nav></details></aside>
+        <article class="reading-content" aria-labelledby="title">
+          <section class="reading-section" aria-labelledby="selection">
+            <h2 id="selection">1. 按负载决定交付方式</h2>
+            <p>先判断负载能否按 Pod 交付，不必按「常驻或弹性」直接二选一。关键是 Pod 能否满足规格、网络、存储和权限要求，以及是否需要维护自己的工作节点池。</p>
+            <div class="table-scroll" role="region" tabindex="0" aria-label="按负载选择节点形态"><table>
+              <thead><tr><th scope="col">业务情况</th><th scope="col">推荐形态</th><th scope="col">为什么</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">流量波峰、短时任务，接受 Serverless Pod</th><td><strong>超级节点</strong></td><td>直接按 Pod 扩缩，不必先为峰值预建一批节点；按量时按实际计费规格和时长算费用。</td></tr>
+                <tr><th scope="row">常驻服务，可按 Pod 交付</th><td><strong>优先看超级节点</strong></td><td>不需要自管底层节点。有稳定用量时，核对预付容量或预留券与 Pod 规格的匹配条件。</td></tr>
+                <tr><th scope="row">不采用 Serverless Pod，或业务需要节点池</th><td><strong>原生节点</strong></td><td>保留节点池的机型、调度与维护控制，获取声明式运维、按规则自愈及可选资源优化能力。</td></tr>
+                <tr><th scope="row">同一集群里两类负载都有</th><td><strong>两种形态组合</strong></td><td>有节点依赖的服务用原生节点池，适配的服务和突发负载用超级节点，通过调度规则分开承载。</td></tr>
+              </tbody>
+            </table></div>
+          </section>
+          <section class="reading-section" aria-labelledby="serverless">
+            <h2 id="serverless">2. 超级节点的接入与计费</h2>
+            <p>超级节点按 Pod 规格和副本交付容量。流量突发和短时批任务可优先评估按量模式；用量稳定的常驻服务，可按规格匹配条件评估包年包月或预留券。</p>
+            <p><strong>按量计费从 Pod 资源分配完成、准备拉取首个容器镜像时起算</strong>，不是从业务就绪起算；包年包月按购买的超级节点容量计费。参考<a href="https://cloud.tencent.com/document/product/457/92840">超级节点计费模式</a>和<a href="../super-node-gpu-guide/">GPU Pod 接入指南</a>。</p>
+            <details class="archive"><summary>如果也在评估阿里云 ACS</summary>
+              <p>两者都可按 Pod 交付。<a href="https://help.aliyun.com/zh/cs/product-overview/product-billing-rules">ACS 计费规则</a>涉及容器 Limits 汇总、规格规整和计费时长。固定业务量和服务目标后，对齐实际计费规格、起止时点及预付容量匹配规则，再单列存储、网络和监控等费用。不要拿 Pod 单价与节点单价直接比较。</p>
+            </details>
+          </section>
+          <section class="reading-section" aria-labelledby="native">
+            <h2 id="native">3. 何时保留原生节点池</h2>
+            <p>不采用 Serverless Pod，或业务必须在节点池维度安排机型、调度及维护时，推荐原生节点。典型情形包括要运行节点级组件、需要特定节点配置，或需要自己规划常驻容量和故障域。</p>
+            <p><strong>选原生节点并不要求开启节点放大或压缩。</strong> 先把节点交付、维护和自愈方式定好，再看实际瓶颈。能力、同类方案、公开计费及存量迁移测算见<a href="../native-node-guide/">《TKE 原生节点指南》</a>。</p>
+          </section>
+          <section class="reading-section" aria-labelledby="next">
+            <h2 id="next">4. 确认接入条件</h2>
+            <ol>
+              <li><strong>超级节点：</strong>先核对地域、可用区、Pod 规格、网络和存储，以及对宿主机或节点级组件的依赖，再配置调度。</li>
+              <li><strong>原生节点：</strong>先定机型、镜像、故障域与维护方式；现网可按业务单元逐步切换，详见<a href="../native-node-guide/#verify">原生节点接入与验收</a>。</li>
+            </ol>
+          </section>
+          <nav class="reading-next" aria-label="继续阅读"><a href="../native-node-guide/"><span>继续阅读</span>TKE 原生节点指南 →</a><a href="../">返回 TKE 指南列表</a></nav>
+        </article>
+      </div>
+    </div>
+  </main>
+  <footer class="foot"><div class="wrap"><strong>腾讯云产品选型文档</strong><span>容器服务 · TKE</span></div></footer>
+</body>
+</html>

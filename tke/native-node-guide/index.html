@@ -3,13 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="以调优后的普通节点为基线，比较 TKE 原生节点与 ACK Pro、VKE、CCE、ACS，了解产品计费、回本条件和验证方法。">
+  <meta name="description" content="TKE 原生节点专项：六类产品能力、VKE／ACK Pro／CCE 同类方案对比、公开计费、CXM／CVM 运行模式与迁移成本。">
   <meta name="theme-color" content="#ffffff">
-  <title>TKE 原生节点选型指南｜腾讯云产品选型文档</title>
+  <title>TKE 原生节点指南｜产品能力、同类对比与成本</title>
   <link rel="icon" type="image/svg+xml" href="../../assets/site-icon.svg">
   <link rel="stylesheet" href="../../assets/site.css">
   <style>
     .native-guide .guide-entry p { max-width: 72ch; }
+    .native-guide .guide-entry a { min-height: 100%; }
+    .native-guide .guide-entry a strong { line-height: 1.38; }
+    .native-guide .chapter { min-width: 0; }
+    .native-guide .chapter + .chapter { margin-block-start: 42px; padding-block-start: 21px; border-top: 2px solid var(--line); }
+    .native-guide .chapter-label { display: block; margin-bottom: 5px; font: 700 .75rem/1.4 var(--mono); color: var(--blue); }
+    .native-guide .chapter h2 { margin-bottom: .55em; }
+    .native-guide .entry-related { margin-top: 14px; color: var(--blue); font-size: .87rem; }
+    .native-guide .entry-related a { text-underline-offset: 3px; }
+    .native-guide .moved-link { display: none; margin: 10px 0; font-size: .9rem; }
+    .native-guide .moved-link:target { display: block; }
+    .native-guide .source-section { margin-block-start: 32px; }
+    .native-guide .capability-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 16px; }
+    .native-guide .capability-card { min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+    .native-guide .capability-card h4 { margin: 4px 0 7px; }
+    .native-guide .capability-card .chapter-label { margin-bottom: 2px; }
+    .native-guide .capability-card ul { margin: 0; padding-inline-start: 1.2em; font-size: .91rem; }
+    .native-guide .capability-card li + li { margin-top: .5em; }
+    .native-guide .capability-card .fit-note { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 8px; color: var(--muted); font-size: .81rem; }
     .native-guide .summary-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 18px 0; padding: 0; border: 1px solid var(--line); background: var(--raised); border-radius: 9px; }
     .native-guide .summary-strip > div { min-width: 0; padding: 13px 15px; }
     .native-guide .summary-strip > div + div { border-inline-start: 1px solid var(--line); }
@@ -18,8 +36,6 @@
     .native-guide .wide-table { min-width: 34rem; }
     .native-guide .table-scroll:focus-visible, .native-guide summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
     .native-guide tbody th[scope="row"] { background: transparent; }
-    .native-guide .lead-row { background: var(--raised); }
-    .native-guide .row-note { display: block; margin-top: 3px; color: var(--muted); font-size: .81rem; font-weight: 400; }
     .native-guide .archive + .archive { margin-top: 8px; }
     .native-guide .cost-example { margin: 16px 0; padding: clamp(12px, 3vw, 22px); border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); }
     .native-guide .cost-example figcaption { color: var(--muted); font-size: .88rem; }
@@ -34,6 +50,9 @@
     .native-guide .baseline .bar-fill { background: var(--muted); }
     .native-guide .below .bar-fill { background: var(--teal); }
     .native-guide .chart-note { color: var(--muted); font-size: .8rem; }
+    @media (max-width: 660px) {
+      .native-guide .capability-grid { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 540px) {
       .native-guide .summary-strip { grid-template-columns: minmax(0, 1fr); }
       .native-guide .summary-strip > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 9px 12px; }
@@ -50,75 +69,136 @@
   </div></header>
   <main id="main" tabindex="-1">
     <div class="wrap guide-shell native-guide">
-      <nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">容器服务 · TKE</a><span aria-hidden="true">/</span><span aria-current="page">原生节点选型指南</span></nav>
+      <nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">容器服务 · TKE</a><span aria-hidden="true">/</span><span aria-current="page">原生节点</span></nav>
       <header class="article-head">
-        <div class="guide-kicker"><span class="eyebrow">TKE / 节点选型</span><span class="section-route">DECISION GUIDE</span></div>
-        <h1 id="title">TKE 原生节点选型指南</h1>
+        <div class="guide-kicker"><span class="eyebrow">TKE / 原生节点</span><span class="section-route">PRODUCT GUIDE</span></div>
+        <h1 id="title">TKE 原生节点指南</h1>
         <div class="guide-entry">
-          <p><strong>普通节点调优后，仍有资源申请虚高、冷内存或节点运维负担，再验证原生节点。</strong> 节点放大、冷内存压缩和生命周期管理解决的是不同问题；是否值得升级，取决于同等服务目标下能少付多少资源费，或能减少多少运维工作。</p>
-          <ul>
-            <li><a href="#value"><span class="jump-no">01</span><strong>看增量</strong><span>区分普通节点调优与原生节点能力。</span></a></li>
-            <li><a href="#compare"><span class="jump-no">02</span><strong>比方案</strong><span>区分在线提密、混部和按 Pod 交付。</span></a></li>
-            <li><a href="#cost"><span class="jump-no">03</span><strong>算回本</strong><span>CPU 虚拟机按 20% 增值费，示例如何打平。</span></a></li>
-          </ul>
+          <p><strong>保留节点池的控制权，同时获得声明式运维、按策略自愈和按需资源优化。</strong> 本页说明原生节点能做什么、与同类方案怎么比、增值服务费如何测算。</p>
+          <nav aria-label="按阅读目的跳转"><ul>
+            <li><a href="#value"><span class="jump-no">01</span><strong>产品能力</strong><span>六类能力，按业务需要启用。</span></a></li>
+            <li><a href="#compare"><span class="jump-no">02</span><strong>同类方案对比</strong><span>对齐节点池运维、在线提密与混部。</span></a></li>
+            <li><a href="#billing"><span class="jump-no">03</span><strong>计费与回本</strong><span>看运行模式、公开费率和迁移账单。</span></a></li>
+          </ul></nav>
         </div>
+        <p class="entry-related"><a href="../node-selection-guide/">还在比较超级节点和原生节点？先看节点选型 →</a></p>
       </header>
       <div class="reading-grid">
         <aside class="reading-toc"><details open><summary>本文目录</summary><nav aria-label="本文目录"><ul>
-          <li><a class="toc-parent" href="#value">1. 原生节点多了什么</a></li>
-          <li><a class="toc-parent" href="#compare">2. 按业务目标比较方案</a><ul><li><a href="#maturity">与 VKE 比：公有云产品化历程</a></li></ul></li>
-          <li><a class="toc-parent" href="#billing">3. 计费与两种运行模式</a></li>
-          <li><a class="toc-parent" href="#cost">4. 回本测算：以 90 台为基线</a></li>
-          <li><a class="toc-parent" href="#scenarios">5. 按负载选择验证起点</a></li>
-          <li><a class="toc-parent" href="#verify">6. PoC 验收与决策</a></li>
+          <li><a class="toc-parent" href="#value">产品能力</a></li>
+          <li><a class="toc-parent" href="#compare">同类方案对比</a><ul><li><a href="#maturity">VKE：公有云产品化历程</a></li></ul></li>
+          <li><a class="toc-parent" href="#billing">运行模式与计费</a></li>
+          <li><a class="toc-parent" href="#cost">存量迁移成本测算</a></li>
+          <li><a class="toc-parent" href="#scenarios">按负载配置</a></li>
+          <li><a class="toc-parent" href="#verify">现网接入与验收</a></li>
           <li><a class="toc-parent" href="#sources">参考资料</a></li>
         </ul></nav></details></aside>
         <article class="reading-content" aria-labelledby="title">
-          <section class="reading-section">
-            <h2 id="value">1. 原生节点多了什么</h2>
-            <blockquote><p><strong>先调普通节点。</strong> 在适用的集群和工作负载上，先用 Request 推荐及<a href="https://cloud.tencent.com/document/product/457/122378">自动规整</a>，并评估已有的弹性能力。这些通用手段带来的收益不计入原生节点增量。</p></blockquote>
-            <div class="table-scroll" role="region" tabindex="0" aria-label="原生节点增量能力表"><table class="wide-table">
-              <thead><tr><th scope="col">增量能力</th><th scope="col">它解决什么</th><th scope="col">上线前要验证什么</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">节点放大<span class="row-note">调度层</span></th><td>虚拟调高调度可见的 <code>Capacity</code>／<code>Allocatable</code>，处理 Request 先占满、物理资源仍有余量的情况，不必逐个修改应用资源声明。</td><td>不增加物理容量，也不会自动迁移存量 Pod。看峰值时的争用、调度水位、接管余量和同池弹性行为。</td></tr>
-                <tr><th scope="row">冷内存压缩<span class="row-note">运行时</span></th><td>用 <code>zram</code> 降低低频访问内存页的物理占用，支持通过 <code>NodeQOS</code>／<code>PodQOS</code> 按节点或 Pod 灰度。</td><td>核对兼容镜像及内核、<code>QoSAgent</code> 1.1.5 或以上、目标 Pod 的所有容器均设置内存上限。验证 CPU 开销与 P99 延迟；不与放大收益直接相加。</td></tr>
-                <tr><th scope="row">节点管理与自愈<span class="row-note">生命周期</span></th><td>用 <code>MachineSet</code>／<code>Machine</code> 声明式管理节点；启用相应规则后，运行时或 kubelet 健康检查失败可触发组件重启。</td><td>按规则核对触发和处置范围；检测到 OOM 或只读文件系统不等于自动修复。部分存量 CVM 可原机升级，但仍需重装镜像。</td></tr>
-              </tbody>
-            </table></div>
-            <details class="archive"><summary>配置与回退边界</summary><p>控制台静态放大范围为 CPU 1–3 倍、内存 1–2 倍，这是可配范围，不是生产建议值。调度水位可限制新增负载；运行时水位驱逐默认不针对业务 Pod。调低放大系数或卸载组件后，如果 kubelet 重启且存量 Pod 的 Request 超过可用容量，可能发生驱逐。先保留接管余量，再灰度和回退。参考<a href="https://cloud.tencent.com/document/product/457/75472">Crane 调度器</a>、<a href="https://cloud.tencent.com/document/product/457/102456">内存压缩</a>和<a href="https://cloud.tencent.com/document/product/457/78650">故障自愈</a>。</p></details>
-          </section>
-          <section class="reading-section">
-            <h2 id="compare">2. 按业务目标比较方案</h2>
-            <p><strong>存量在线提密：优先验证 TKE 原生节点，VKE 是最接近的对照。</strong> 用空闲资源跑批任务，比较 ACK Koordinator、CCE Volcano 与 TKE 的混部路径；要按 Pod 交付，则比较 ACS 与 TKE 超级节点。</p>
-            <div class="table-scroll" role="region" tabindex="0" aria-label="各产品的选型对照表"><table class="wide-table">
-              <thead><tr><th scope="col">方案</th><th scope="col">优先比较的场景</th><th scope="col">选型时看什么</th></tr></thead>
-              <tbody>
-                <tr class="lead-row"><th scope="row">腾讯云 TKE<span class="row-note">原生节点</span></th><td><strong>存量在线池提密</strong></td><td>不改应用资源声明，先看放大；存在冷页再看压缩。实际资源已用满时，不能靠放大硬撑。</td></tr>
-                <tr><th scope="row">火山引擎 VKE<span class="row-note">托管 Katalyst</span></th><td><strong>同类在线节点治理</strong></td><td>同样支持节点放大、冷内存压缩；对照公有云产品化历程、组件阶段、适用范围及同池弹性约束。</td></tr>
-                <tr><th scope="row">阿里云 ACK Pro<span class="row-note">Auto Mode／Koordinator</span></th><td><strong>节点托管、在线低谷跑批</strong></td><td>TKE 和 ACK 都能扩缩、自愈、升级；比较默认托管范围、适用条件与控制权。Koordinator 的 Batch 资源面向低优任务，不等同于常规在线 Pod 提密。</td></tr>
-                <tr><th scope="row">华为云 CCE<span class="row-note">Standard／Turbo · Volcano</span></th><td><strong>整理调度碎片、提升离线作业产出</strong></td><td>用装箱、重调度和混部作对照；Volcano 混部超卖的增量容量主要面向离线作业，不拿离线产出替代在线降本。</td></tr>
-                <tr><th scope="row">阿里云 ACS<span class="row-note">对照 TKE 超级节点</span></th><td><strong>按 Pod 交付</strong></td><td>不与原生节点的节点费率直接对比。固定业务量与 SLO，按实际计费规格、时长及依赖资源算总成本。</td></tr>
-              </tbody>
-            </table></div>
-            <h3 id="maturity">与 VKE 比：两家都有能力，TKE 更早在公有云产品化</h3>
-            <p>TKE 原生节点专用调度器<a href="https://www.tencentcloud.com/zh/document/product/457/53978">在 2023 年已迭代高可用与驱逐水位</a>，冷内存压缩在 <a href="https://cloud.tencent.com/product/events/detail/6196">2024 年 7 月对原生节点全量开放</a>。<a href="https://www.volcengine.com/docs/6460/1131864">VKE 托管 Katalyst 版本记录</a>显示，节点放大与内存压缩分别在 2026 年 7 月、8 月加入；<a href="https://www.volcengine.cn/docs/vke/katalyst?lang=zh">组件文档</a>标注公测。这里比较的是公有云产品化历程，不是两款产品的实测性能。</p>
-            <p><strong>TKE 内存压缩背后的规模化实践：</strong>据<a href="https://cloud.tencent.com.cn/developer/article/2610774">腾讯云开发者社区资料</a>，腾讯自研悟净的累计数据如下。</p>
+          <p class="moved-link" id="selection">节点选型已移至<a href="../node-selection-guide/#selection">独立选型页</a>。</p>
+          <p class="moved-link" id="serverless">超级节点的接入与计费已移至<a href="../node-selection-guide/#serverless">节点选型页</a>。</p>
+          <section class="chapter" aria-labelledby="value">
+            <span class="anchor-alias" id="features" aria-hidden="true"></span>
+            <span class="chapter-label" aria-hidden="true">01 / PRODUCT</span>
+            <h2 id="value">原生节点：六类能力</h2>
+            <p><strong>原生节点的价值不止提密。</strong> 即便不开节点放大或冷内存压缩，也可以用声明式节点管理、批量运维和符合条件的故障自愈。再按实际瓶颈选调度、运行时、混部或 GPU 能力，不需要全部开启。</p>
+            <div class="capability-grid">
+              <section class="capability-card" aria-labelledby="cap-operations">
+                <span class="chapter-label" aria-hidden="true">01 / OPERATIONS</span>
+                <h4 id="cap-operations">节点交付与批量运维</h4>
+                <ul>
+                  <li><a href="https://cloud.tencent.com/document/product/457/78649">声明式管理</a>：用 <code>MachineSet</code>／<code>Machine</code> 管理节点池和节点，将交付配置纳入 Kubernetes API 和变更流程。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/79698">运维参数与初始化</a>：统一配置 kubelet、内核、Hosts、DNS，支持前后置脚本；<a href="https://cloud.tencent.com/document/product/457/78222">TencentOS Server</a> 提供面向容器场景的内核和参数调优。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/78648">节点池伸缩</a>：设定节点数量范围、同规格备选机型，按首选可用区优先或多可用区打散扩容，降低对单一库存的依赖。</li>
+                </ul>
+                <p class="fit-note">部分参数可分批更新存量节点，部分只对新增节点生效；改动某些 kubelet 参数可能重启业务 Pod。</p>
+              </section>
+              <section class="capability-card" aria-labelledby="cap-reliability">
+                <span class="chapter-label" aria-hidden="true">02 / RELIABILITY</span>
+                <h4 id="cap-reliability">故障检测、隔离与恢复</h4>
+                <ul>
+                  <li><a href="https://cloud.tencent.com/document/product/457/78650">节点故障自愈</a>：覆盖操作系统、容器运行时和 Kubernetes 组件等检测项，按规则处置，如重启异常运行时或 kubelet。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/127503">GPU 故障治理</a>：部分故障可按策略隔离、排空、重启和解封；双位 ECC 错误等严重硬件故障只隔离和排空，仍需人工维修。</li>
+                </ul>
+                <p class="fit-note">检测到异常不等于默认修复。启用相应组件和规则，并预留排空与恢复所需容量。GPU 自愈需 Kubernetes ≥ 1.18，并安装 NPD 和 Node-Healing。</p>
+              </section>
+              <section class="capability-card" aria-labelledby="cap-scheduling">
+                <span class="chapter-label" aria-hidden="true">03 / SCHEDULING</span>
+                <h4 id="cap-scheduling">节点放大与负载感知调度</h4>
+                <ul>
+                  <li><a href="https://cloud.tencent.com/document/product/457/79032">静态／动态放大</a>：Request 先占满但机器仍有余量时，扩大调度器可分配额度，无需逐个改应用的 Request。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/75472">负载感知与水位</a>：考虑节点实际负载，避免继续向高负载节点加 Pod；按组件版本可启用 Pod 用量扣减等保护。</li>
+                </ul>
+                <p class="fit-note">放大不增加物理资源，不会自动迁移存量 Pod。装箱率超过 100% 不等于 CPU 实际利用率超过 100%。</p>
+              </section>
+              <section class="capability-card" aria-labelledby="cap-runtime">
+                <span class="chapter-label" aria-hidden="true">04 / RUNTIME</span>
+                <h4 id="cap-runtime">运行中调整资源与冷内存压缩</h4>
+                <ul>
+                  <li><a href="https://cloud.tencent.com/document/product/457/79697">Pod 原地升降配</a>：在支持的 Kubernetes 版本和配置下，调整运行中 Pod 的 CPU／内存 Request 或 Limit，无需重建 Pod；不是在线更改整机规格。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/102456">冷内存压缩</a>：用 <code>zram</code> 降低低频访问内存页的实际占用，支持按节点或 Pod 灰度。与节点放大解决的问题不同，收益不能直接相加。</li>
+                </ul>
+                <p class="fit-note">原地升降配受版本和变更条件约束；压缩需兼容镜像、内核、QoSAgent 及容器内存上限，关注 CPU 开销与尾延迟。</p>
+              </section>
+              <section class="capability-card" aria-labelledby="cap-mixing">
+                <span class="chapter-label" aria-hidden="true">05 / MIXED WORKLOADS</span>
+                <h4 id="cap-mixing">在离线混部与闲置资源复用</h4>
+                <ul>
+                  <li><a href="https://cloud.tencent.com/document/product/457/79774">QoSAgent 精细调度</a>：提供 CPU 优先级、CPU Burst、内存／网络／磁盘 I/O QoS 等能力，按需限制低优任务对在线业务的影响。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/81751">可抢占式 Job</a>：让 Job／CronJob 使用动态可用的闲置资源，有资源竞争时优先让出，适合可中断或可重试任务。</li>
+                </ul>
+                <p class="fit-note">低谷闲置容量会变，不作保底。分别记录在线业务 SLO 和批任务完成率，不把批任务产出计成在线账单降幅。</p>
+              </section>
+              <section class="capability-card" aria-labelledby="cap-specialized">
+                <span class="chapter-label" aria-hidden="true">06 / SPECIALIZED</span>
+                <h4 id="cap-specialized">GPU 共享、机密计算与存量扩盘</h4>
+                <ul>
+                  <li><a href="https://cloud.tencent.com/document/product/457/61448">qGPU</a>：让多个容器共享物理 GPU，并按算力和显存划分资源，适合单实例吃不满整卡的推理负载。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/133483">机密计算</a>：符合条件的 SA5 原生节点池可用 AMD SEV-SNP 保护运行时内存。公开文档列明北京、新加坡，需开通并使用指定镜像与 PCC Device Plugin。</li>
+                  <li><a href="https://cloud.tencent.com/document/product/457/103599">节点磁盘扩容</a>：适用节点的系统盘／数据盘可原地扩容，不需要为增长的磁盘容量更换整个节点。</li>
+                </ul>
+                <p class="fit-note">GPU 按卡型、驱动和组件组合核对；存量池修改机密计算配置只对新增节点生效；磁盘只扩不缩，系统盘扩容需安排维护窗口。</p>
+              </section>
+            </div>
+            <h4>用量诊断：先区分申请量与实耗</h4>
+            <p><a href="https://cloud.tencent.com/document/product/457/78329">TKE Insight Node Map</a> 用于对比节点装箱率（Request 之和 ÷ 节点规格）和实际利用率（实耗 ÷ 节点规格）。<a href="https://cloud.tencent.com/document/product/457/75471">Request 智能推荐</a>是标准集群能力，不计为原生节点独有收益；控制台一键应用推荐会将相关负载约束到原生节点，先确认容量，避免 Pod Pending。</p>
+            <details class="archive"><summary>查看配置与回退边界</summary><ul>
+              <li><strong>放大与水位：</strong>控制台静态范围为 CPU 1–3 倍、内存 1–2 倍，不是生产建议值。运行时水位驱逐默认不针对业务 Pod。调低系数或卸载后，若 kubelet 重启且存量 Request 超过剩余可调度容量，可能触发驱逐。</li>
+              <li><strong>冷内存压缩：</strong>使用兼容镜像及内核、QoSAgent 1.1.5 或以上；目标 Pod 的每个容器均需配置内存上限。用 <code>NodeQOS</code>／<code>PodQOS</code> 灰度，检查峰值 CPU 与 P99 延迟。</li>
+              <li><strong>原地升降配与节点参数：</strong>先确认集群版本和特性开关；在部分版本上为既有节点新增相应 kubelet 开关可能触发 Pod 重启，不能把启用过程当作无感变更。</li>
+            </ul></details>
+            <h4>腾讯自研悟净：内存治理的规模化实践</h4>
+            <p>冷内存压缩背后有多级内存治理实践。以下为<a href="https://cloud.tencent.com.cn/developer/article/2610774">腾讯自研悟净</a>的累计数据。</p>
             <dl class="summary-strip">
               <div><dt>累计覆盖核数</dt><dd>3500 万+</dd></div>
               <div><dt>累计部署内存</dt><dd>20 PB+</dd></div>
               <div><dt>累计节省内存</dt><dd>7 PB+</dd></div>
             </dl>
-            <details class="archive"><summary>对比依据与配置边界</summary>
+          </section>
+          <section class="chapter" aria-labelledby="compare">
+            <span class="chapter-label" aria-hidden="true">02 / COMPARE</span>
+            <h2 id="compare">原生节点与同类方案对比</h2>
+            <p><strong>只比较同样保留节点池的场景。</strong> 在线提密看 VKE，节点池运维看 ACK Pro，在线低谷跑批看 Koordinator 和 Volcano。按业务目标看差异，不做跨场景综合排名。</p>
+            <div class="table-scroll" role="region" tabindex="0" aria-label="按业务目标比较节点池方案"><table class="wide-table">
+              <thead><tr><th scope="col">要解决的问题</th><th scope="col">同类对照</th><th scope="col">最值得比较的差异</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">存量在线业务提密</th><td>VKE 托管 Katalyst</td><td>TKE 和 VKE 都有节点放大与冷内存压缩。TKE 更早在公有云产品化；还需按目标环境核对组件要求与同池弹性约束。</td></tr>
+                <tr><th scope="row">降低节点池维护量</th><td>ACK Pro Auto Mode</td><td>TKE 和 ACK 均支持扩缩、自愈、升级。重点看平台默认托管范围、什么条件触发、客户保留哪些控制权。</td></tr>
+                <tr><th scope="row">用在线低谷资源跑批</th><td>ACK Koordinator / CCE Volcano</td><td>和 TKE 混部比较在线 SLO、资源隔离与批任务按期完成率。Koordinator 的 Batch 资源和 Volcano 的混部超卖主要面向低优作业；批任务产出不能直接换算成在线降本。</td></tr>
+              </tbody>
+            </table></div>
+            <h3 id="maturity">TKE 与 VKE：公有云产品化历程</h3>
+            <p>TKE 原生节点专用调度器<a href="https://www.tencentcloud.com/zh/document/product/457/53978">在 2023 年已迭代高可用与驱逐水位</a>，冷内存压缩在 <a href="https://cloud.tencent.com/product/events/detail/6196">2024 年 7 月对原生节点全量开放</a>。<a href="https://www.volcengine.com/docs/6460/1131864">VKE 托管 Katalyst 版本记录</a>显示，节点放大与内存压缩分别在 2026 年 7 月、8 月加入；<a href="https://www.volcengine.cn/docs/vke/katalyst?lang=zh">组件文档</a>标注公测。时间线说明公开产品化进度，不代表基准测试结果。</p>
+            <details class="archive"><summary>查看对比依据和适用边界</summary>
               <ul>
-                <li><strong>VKE：</strong><a href="https://www.volcengine.cn/docs/vke/Amplifying_nodes?lang=zh">节点放大</a>与 Cluster Autoscaler（CA）在同一节点池互斥，不据此推断其他弹性组件。<a href="https://www.volcengine.cn/docs/vke/memory-compression?lang=zh">内存压缩</a>面向符合要求的 ECS Pod，不适用于 VCI Pod。TKE 原生节点支持 CA，放大与 CA 的同池行为也需按目标版本验证。</li>
-                <li><strong>ACK Pro：</strong><a href="https://help.aliyun.com/zh/document_detail/2938898.html">Auto Mode</a>功能本身不另计费，集群管理和云资源仍收费。<a href="https://help.aliyun.com/document_detail/173702.htm">VPA</a>原地更新有版本与配置前提；<a href="https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/dynamic-resource-overcommitment">Koordinator 动态超卖</a>向低优 Pod 提供 Batch 资源。</li>
-                <li><strong>CCE：</strong>参阅<a href="https://www.huaweicloud.cn/product/cce.html">产品说明</a>、<a href="https://bbs.huaweicloud.cn/blogs/469134">重调度</a>和<a href="https://bbs.huaweicloud.com/blogs/436535">混部超卖</a>示例。适用组件、版本和节点池条件以目标环境为准。</li>
-                <li><strong>ACS：</strong><a href="https://help.aliyun.com/zh/cs/product-overview/product-billing-rules">ACS</a>按容器 Limits 汇总、规格规整和计费时长计费。比较<a href="https://cloud.tencent.com/document/product/457/92840">TKE 超级节点按量模式</a>时也要核对镜像下载等计费阶段及存储、网络、监控费用。</li>
+                <li><strong>VKE：</strong><a href="https://www.volcengine.cn/docs/vke/Amplifying_nodes?lang=zh">节点放大</a>与 Cluster Autoscaler（CA）在同一节点池互斥，不据此外推其他弹性组件。<a href="https://www.volcengine.cn/docs/vke/memory-compression?lang=zh">内存压缩</a>面向符合要求的 ECS Pod，不适用于 VCI Pod。TKE 原生节点支持 CA，放大与 CA 的同池行为按目标版本核对。</li>
+                <li><strong>ACK Pro：</strong><a href="https://help.aliyun.com/zh/document_detail/2938898.html">Auto Mode</a>功能本身不另计费，集群管理和云资源仍收费。<a href="https://help.aliyun.com/document_detail/173702.htm">VPA</a>原地更新有版本与配置前提；<a href="https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/dynamic-resource-overcommitment">Koordinator 动态超卖</a>向低优 Pod 提供 Batch 资源。GPU 小实例推理可在同卡型、同并发下比较 <a href="https://cloud.tencent.com/document/product/457/61448">TKE qGPU</a> 与 <a href="https://www.alibabacloud.com/help/zh/ack/ack-managed-and-ack-dedicated/user-guide/use-cgpu-to-allocate-computing-power">ACK cGPU</a> 的显存、隔离和计费 GPU 节点小时。</li>
+                <li><strong>CCE：</strong>除 Volcano 混部外，<a href="https://bbs.huaweicloud.cn/blogs/469134">重调度</a>也可用于整理节点碎片；分别核对<a href="https://www.huaweicloud.cn/product/cce.html">集群类型</a>、<a href="https://bbs.huaweicloud.com/blogs/436535">混部配置</a>和节点池的适用条件。</li>
               </ul>
             </details>
           </section>
-          <section class="reading-section">
-            <h2 id="billing">3. 计费与两种运行模式</h2>
+          <section class="chapter" aria-labelledby="billing">
+            <span class="chapter-label" aria-hidden="true">03 / BILLING</span>
+            <h2 id="billing">原生节点：运行模式与计费</h2>
             <p>原生节点费用由资源费与增值服务费构成。<strong>增值服务费按机型对应的资源项计，不是对整张集群账单加收。</strong></p>
             <div class="table-scroll" role="region" tabindex="0" aria-label="各机型的费率与用量打平线"><table>
               <thead><tr><th scope="col">机型</th><th scope="col">增值费计费基数</th><th scope="col">默认费率</th><th scope="col">计费用量打平线</th></tr></thead>
@@ -137,13 +217,14 @@
               </tbody>
             </table></div>
           </section>
-          <section class="reading-section">
-            <h2 id="cost">4. 回本测算：以 90 台为基线</h2>
-            <p>普通节点原有 100 台，通用调优后只需 90 台，就以 <strong>90 台</strong>为基线。假设同业务量、同规格、同基础单价、同计费周期，普通节点每台 CPU＋内存费基计 1 个费用单位，原生节点按 20% 增值费计 1.2 个单位。以下是算例，不是客户账单。</p>
+          <section class="reading-section" aria-labelledby="cost">
+            <h3 id="cost">存量迁移：成本测算</h3>
+            <p>存量普通节点池只作迁移前的成本对照。原有 100 台，如果通过 <a href="https://cloud.tencent.com/document/product/457/75471">Request 推荐</a>等通用调优即可降至 90 台，则按<strong>调优后的 90 台</strong>算增量，避免把通用优化计入原生节点收益。</p>
+            <p>以下是算例。假设同业务量、同规格、同基础单价、同计费周期，存量基线的 CPU＋内存费基按每台 1 个费用单位计算，原生节点按 20% 增值费计 1.2 个单位。</p>
             <figure class="cost-example">
               <figcaption><strong>CPU＋内存费用对照</strong>单位：费用单位。右侧标明相对 90 台基线的差异。</figcaption>
               <ul class="cost-bars">
-                <li class="baseline"><div class="bar-label"><strong>普通节点 · 90 台</strong><span>90.0 · 已调优基线</span></div><div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--size:90%"></span></div></li>
+                <li class="baseline"><div class="bar-label"><strong>迁移前基线 · 90 台</strong><span>90.0 · 已计入通用调优</span></div><div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--size:90%"></span></div></li>
                 <li><div class="bar-label"><strong>原生节点 · 80 台</strong><span>96.0 · 高 6.67%</span></div><div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--size:96%"></span></div></li>
                 <li><div class="bar-label"><strong>原生节点 · 75 台</strong><span>90.0 · 打平</span></div><div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--size:90%"></span></div></li>
                 <li class="below"><div class="bar-label"><strong>原生节点 · 72 台</strong><span>86.4 · 低 4.00%</span></div><div class="bar-track" aria-hidden="true"><span class="bar-fill" style="--size:86.4%"></span></div></li>
@@ -151,40 +232,40 @@
               <p class="chart-note">横轴从 0 到 100 个费用单位；竖线标记 90 个费用单位的打平位置。</p>
             </figure>
             <p><strong>用量打平降幅 = 增值费率 ÷（1 ＋ 增值费率）。</strong> 该公式只适用于相同基础单价、规格和费基；生产环境按计费节点小时和实际资源项重算，并纳入磁盘、网络、监控、承诺期以及迁移成本。</p>
-            <blockquote><p><strong>空节点不等于账单下降。</strong> 节点真正停止计费，或者在续约时少买，才能确认资源节省。<a href="https://cloud.tencent.com/document/product/457/84661">TKE Cluster Autoscaler</a>不会自动缩容包年包月普通节点或原生节点。</p></blockquote>
+            <blockquote><p><strong>空节点不等于账单下降。</strong> 节点真正停止计费，或者在续约时少买，才能确认资源节省。原生节点为包年包月时，<a href="https://cloud.tencent.com/document/product/457/84661">TKE Cluster Autoscaler</a>不会自动缩容这类节点。没有可释放的容量时，把运维与稳定性收益单列，不承诺资源费下降。</p></blockquote>
           </section>
-          <section class="reading-section">
-            <h2 id="scenarios">5. 按负载选择验证起点</h2>
+          <section class="reading-section" aria-labelledby="scenarios">
+            <h3 id="scenarios">原生节点：按负载配置</h3>
+            <p>确定采用节点池交付后，再决定哪些能力值得打开。节点托管、提密和混部可按负载分别配置，不必同时启用。</p>
             <div class="table-scroll" role="region" tabindex="0" aria-label="负载与优先验证能力"><table class="wide-table">
-              <thead><tr><th scope="col">负载特征</th><th scope="col">先验证什么</th><th scope="col">容易忽略的限制</th></tr></thead>
+              <thead><tr><th scope="col">负载特征</th><th scope="col">原生节点怎么用</th><th scope="col">容易忽略的限制</th></tr></thead>
               <tbody>
+                <tr><th scope="row">常驻在线服务，需要固定节点池</th><td>使用原生节点池，先配置规格、调度约束、故障自愈规则和维护窗口。</td><td>若资源已经贴近实耗，不必打开节点放大或压缩；把运维收益和资源节省分开。</td></tr>
                 <tr><th scope="row">存量在线池，申请高且难逐个改</th><td>先调可改应用，再验证节点放大。</td><td>Pod IP、挂载、亲和性和可用区冗余可能先触顶。</td></tr>
                 <tr><th scope="row">内存型常驻服务，冷页多</th><td>分别验证仅压缩、压缩＋放大，观察冷页回热与峰值表现。</td><td>热页多、CPU 紧张或尾延迟严格时，不宜默认开启压缩。</td></tr>
-                <tr><th scope="row">在线低谷加可中断批任务</th><td>比较同任务量、同截止时间下的 TKE 混部、ACK Koordinator、CCE Volcano。</td><td>批任务收益单列，不计作在线节点省下的费用。</td></tr>
-                <tr><th scope="row">GPU 小实例推理</th><td>同卡型比较 <a href="https://cloud.tencent.com/document/product/457/61448">TKE qGPU</a> 与 <a href="https://www.alibabacloud.com/help/zh/ack/ack-managed-and-ack-dedicated/user-guide/use-cgpu-to-allocate-computing-power">ACK cGPU</a> 的并发、显存、隔离和计费 GPU 节点小时。</td><td>共享不是独家；整卡训练、显存紧张或不能少买整卡时，不预设节省。</td></tr>
-                <tr><th scope="row">资源已贴近实耗，或无法减购</th><td>保留调优后的普通节点；有运维压力再单独评估托管和自愈。</td><td>不要把理论密度或节省的人工工时计入资源账单降幅。</td></tr>
+                <tr><th scope="row">在线低谷加可中断批任务</th><td>按需启用混部，设置优先级和资源隔离，确保在线服务优先获得资源。</td><td>批任务收益单列，不计作在线节点省下的费用。</td></tr>
+                <tr><th scope="row">GPU 小实例推理</th><td>符合适用条件时使用 <a href="https://cloud.tencent.com/document/product/457/61448">TKE qGPU</a>，同时观察并发、显存隔离及计费 GPU 节点小时。</td><td>整卡训练、显存紧张或不能少买整卡时，不预设节省。</td></tr>
               </tbody>
             </table></div>
           </section>
-          <section class="reading-section">
-            <h2 id="verify">6. PoC 验收与决策</h2>
-            <p>选一个可回退的代表性节点池，分为<strong>已调优普通节点、仅放大、仅压缩、放大＋压缩</strong>四组。固定业务量、服务等级目标（SLO）、可用区冗余和观察周期；覆盖峰谷、突发流量、滚动升级或节点故障及回退。</p>
+          <section class="reading-section" aria-labelledby="verify">
+            <h3 id="verify">现网接入与验收</h3>
             <ol>
-              <li><strong>业务表现：</strong>同吞吐下，P99、错误率和可用性满足目标；看待调度 Pod、OOM、驱逐、恢复时间及故障域余量。批任务另看按期完成率。</li>
-              <li><strong>实际账单：</strong>核对实例释放、计费节点小时与费用明细；预付资源在实际减购后确认收益。</li>
-              <li><strong>运维投入：</strong>分开记录人工操作次数、维护工时、恢复时间及业务影响。</li>
+              <li><strong>准备目标节点池：</strong>确认机型、镜像、地域和故障域，从少量负载开始切换。符合条件的存量 CVM 可走<a href="https://cloud.tencent.com/document/product/457/104910">服务升级</a>，但需要重装系统盘，操作不可逆，升级后数据盘需手动挂载；不确定时优先新建节点池并保留业务切回路径。</li>
+              <li><strong>先稳住，再做资源优化：</strong>按现网变更流程小批量接入。需要提密时，以未开启提密的原生节点池为对照，分别启用放大和压缩；两项都受益再验证组合。固定业务量、服务等级目标（SLO）、可用区冗余和观察周期，覆盖业务峰谷、节点故障和版本升级。</li>
+              <li><strong>分开核对效果：</strong>看 P99、错误率、可用性、Pod 调度与恢复时间。按实际计费节点小时确认成本变化；运维收益另记维护工时、恢复时间和业务影响。</li>
             </ol>
-            <blockquote><p>业务指标过关且资源节省能覆盖增值费和新增成本，再按降本方案推广；收益主要来自运维时，按可验证的运维结果另行决策。</p></blockquote>
+            <blockquote><p><strong>提密配置由业务表现和实际账单决定。</strong> 同一节点池可以使用托管运维能力，而不启用放大或压缩。</p></blockquote>
           </section>
-          <section class="reading-section">
+          <section class="source-section" aria-labelledby="sources">
             <h2 id="sources">参考资料</h2>
             <p class="preview-note">资料核对日期：2026 年 12 月 19 日。各能力按目标地域、集群版本、节点镜像与组件组合核对；算例不构成报价或性能承诺。</p>
             <ul>
-              <li>TKE：<a href="https://cloud.tencent.com/document/product/457/78646">原生节点定价</a> · <a href="https://cloud.tencent.com/document/product/457/78197">原生节点概述</a> · <a href="https://cloud.tencent.com/document/product/457/104910">普通节点与原生节点能力对照</a> · <a href="https://cloud.tencent.com/document/product/457/79032">节点放大</a> · <a href="https://cloud.tencent.com/document/product/457/102456">内存压缩</a></li>
-              <li>友商：<a href="https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/auto-mode-node-pool">ACK 智能托管节点池</a> · <a href="https://www.volcengine.com/docs/6460/1131864">VKE 组件版本记录</a> · <a href="https://www.huaweicloud.cn/product/cce.html">CCE</a> · <a href="https://help.aliyun.com/zh/cs/product-overview/product-billing-rules">ACS 计费规则</a></li>
+              <li>TKE 原生节点：<a href="https://cloud.tencent.com/document/product/457/78197">产品概述</a> · <a href="https://cloud.tencent.com/document/product/457/78646">公开定价</a> · <a href="https://cloud.tencent.com/document/product/457/104910">存量节点服务升级</a> · <a href="https://cloud.tencent.com/document/product/457/79032">节点放大</a> · <a href="https://cloud.tencent.com/document/product/457/102456">内存压缩</a></li>
+              <li>同类方案：<a href="https://help.aliyun.com/zh/ack/ack-managed-and-ack-dedicated/user-guide/auto-mode-node-pool">ACK 智能托管节点池</a> · <a href="https://www.volcengine.com/docs/6460/1131864">VKE 组件版本记录</a> · <a href="https://www.huaweicloud.cn/product/cce.html">CCE</a></li>
             </ul>
           </section>
-          <nav class="reading-next" aria-label="继续阅读"><a href="../"><span>产品目录</span>返回 TKE 指南列表</a><a href="#top">返回顶部 ↑</a></nav>
+          <nav class="reading-next" aria-label="继续阅读"><a href="../node-selection-guide/"><span>站内指南</span>查看 TKE 节点选型 →</a><a href="../">返回 TKE 指南列表</a></nav>
         </article>
       </div>
     </div>
