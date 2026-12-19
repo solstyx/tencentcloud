@@ -21,24 +21,9 @@
       "slug": "agr",
       "name": "Agent Runtime",
       "category": "Agent 基础设施",
-      "summary": "面向 AI Agent 的运行与治理，提供产品概述和命令行接入文档。",
-      "intro": "了解 Agent 的运行环境、沙箱、工具网关与治理能力，并按需查阅命令行接入文档。",
-      "resources": [
-        {
-          "url": "https://cloud.tencent.com/document/product/1814/129423",
-          "type": "官方文档",
-          "title": "Agent Runtime 概述",
-          "summary": "了解产品定位、核心能力和接入方式。",
-          "topics": ["产品概述", "运行与治理"]
-        },
-        {
-          "url": "https://cloud.tencent.com/document/product/1814/132205",
-          "type": "官方文档",
-          "title": "agr CLI 安装与配置",
-          "summary": "查看命令行工具的安装、配置和连通性检查方法。",
-          "topics": ["CLI", "接入指南"]
-        }
-      ]
+      "summary": "面向 AI Agent 的运行与治理，聚焦沙箱运行、网络访问与凭证管理。",
+      "intro": "聚焦 Agent 的运行环境、沙箱隔离、网络访问与凭证管理。",
+      "empty_state": "暂无公开指南。"
     }
   ],
   "featured": "tke/native-node-guide"

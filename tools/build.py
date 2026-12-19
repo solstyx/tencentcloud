@@ -10,32 +10,28 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 SITE = "腾讯云产品选型文档"
-BOOK = '<path d="M5 4.5h9a2 2 0 0 1 2 2V17H7a2 2 0 0 0-2 2zm0 14.5a2 2 0 0 0 2 2h10m-7-12h3m-3 3h3"/>'
 CUBE = '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/>'
 ARROW = '<path d="M4 12h15m-6-6 6 6-6 6"/>'
+NETWORK = '<rect x="9" y="9" width="6" height="6" rx="1.2"/><path d="M12 9V6m0 9v3m-3-6H6m9 0h3"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="20" cy="12" r="2"/>'
+PAGE = '<path d="M8 3h6l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm6 0v5h4M9 12h6m-6 4h4"/>'
+PRODUCT_ICONS = {"agr": ("runtime", NETWORK)}
 
-HERO_ART = '''<svg viewBox="0 0 480 332" aria-hidden="true" focusable="false">
-  <defs>
-    <pattern id="hero-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#7ba2ee" stroke-opacity=".18"/></pattern>
-    <linearGradient id="hero-card" x2="1" y2="1"><stop stop-color="#284b8a"/><stop offset="1" stop-color="#162c56"/></linearGradient>
-    <linearGradient id="hero-paper" x2="1" y2="1"><stop stop-color="#345d9c"/><stop offset="1" stop-color="#1b3769"/></linearGradient>
-  </defs>
-  <path d="M14 35H457V295H14z" fill="url(#hero-grid)"/>
-  <path d="M22 79V41h38m359 0h30v34M22 254v38h38m356 0h33v-33" fill="none" stroke="#638ccb" stroke-width="1.4"/>
-  <path d="M78 173h33m254 0h35v53h21M252 83V63h65" fill="none" stroke="#84a9e7" stroke-width="1.5" stroke-dasharray="3 6"/>
-  <g fill="#9dbaf1"><circle cx="78" cy="173" r="3"/><circle cx="421" cy="226" r="3"/><circle cx="317" cy="63" r="3"/></g>
-  <rect x="110" y="111" width="241" height="159" rx="14" fill="#081832" fill-opacity=".42"/>
-  <rect x="120" y="96" width="241" height="159" rx="14" fill="url(#hero-card)" stroke="#4d76b8"/>
-  <path d="M120 126h241" stroke="#4d76b8"/>
-  <g fill="#acc4ee"><circle cx="139" cy="111" r="2.5"/><circle cx="149" cy="111" r="2.5"/><circle cx="159" cy="111" r="2.5"/></g>
-  <g fill="none" stroke-linecap="round">
-    <path d="M137 150h27m-27 14h16m-16 14h29m-29 14h18" stroke="#87a8dc" stroke-width="2"/>
-    <path d="M173 141v91" stroke="#648dc8" stroke-opacity=".6"/>
-  </g>
-  <rect x="195" y="140" width="151" height="90" rx="8" fill="#183562" stroke="#5e86c5"/>
-  <path d="M207 157h57m-57 12h80m-80 12h65m-65 28h26m8 0h28" fill="none" stroke="#aac4ed" stroke-width="2.4" stroke-linecap="round"/>
-  <rect x="303" y="170" width="87" height="93" rx="10" fill="url(#hero-paper)" stroke="#8aadE7" stroke-width="1.3"/>
-  <path d="m320 237 13-12 11 5 20-23 9 5m-52-18h31" fill="none" stroke="#d5e4ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+HERO_ART = '''<svg viewBox="0 0 360 172" aria-hidden="true" focusable="false">
+  <defs><pattern id="portal-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#b6c8e5" stroke-width=".75"/></pattern></defs>
+  <path d="M15 5h330v162H15Z" fill="url(#portal-grid)" opacity=".55"/>
+  <path d="M31 42V17h25m247 0h25v23M31 132v23h25m247 0h25v-23" fill="none" stroke="#9db7db"/>
+  <path d="M53 103h36m184-32h34m-89 77h68" fill="none" stroke="#83a3d1" stroke-width="1.4" stroke-dasharray="3 5"/>
+  <g fill="#23877c"><circle cx="53" cy="103" r="2.5"/><circle cx="307" cy="71" r="2.5"/><circle cx="286" cy="148" r="2.5"/></g>
+  <rect x="105" y="35" width="159" height="113" rx="8" fill="#dfebfd" stroke="#a7bfe6"/>
+  <rect x="89" y="23" width="160" height="111" rx="8" fill="#fff" stroke="#96b2e0"/>
+  <path d="M89 47h160" stroke="#cfddf1"/>
+  <g fill="#7d9fcf"><circle cx="105" cy="35" r="2"/><circle cx="113" cy="35" r="2"/><circle cx="121" cy="35" r="2"/></g>
+  <path d="M158 35h22" stroke="#9cb4d8" stroke-width="2" stroke-linecap="round"/>
+  <rect x="104" y="60" width="42" height="39" rx="5" fill="#eef4ff" stroke="#c9daf5"/>
+  <path d="m125 66 9 5v11l-9 5-9-5V71l9-5Zm0 11 9-6m-9 6-9-6m9 6v10" fill="none" stroke="#2c64b5" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M159 65h46m-46 11h60m-60 11h29m-85 29h60" fill="none" stroke="#a5bbdc" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="220" y="88" width="57" height="48" rx="7" fill="#e6f6f3" stroke="#83baaf"/>
+  <path d="m232 106 6 5-6 5m12 0h15" fill="none" stroke="#087168" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>'''
 
 
@@ -48,23 +44,41 @@ def product_title(product):
     return f"{name} · {product['code']}" if product.get("code") else name
 
 
-def document_card(product, doc, prefix, featured=False):
-    topics = "".join(f'<span class="topic">{escape(topic)}</span>' for topic in doc["topics"])
-    kind = f'{product.get("code", product["name"])} · {doc["type"]}' if featured else doc["type"]
-    url = doc["url"] if "url" in doc else f"{prefix}{doc['slug']}/"
-    return f'''<li><a class="doc-card{' featured' if featured else ''}" href="{escape(url)}">
-        <div><span class="doc-type">{escape(kind)}</span><h3>{escape(doc['title'])}</h3>
-        <p>{escape(doc['summary'])}</p><div class="topic-list">{topics}</div></div>
+def document_card(doc):
+    topics = "".join(f'<span class="topic">{escape(topic)}</span>' for topic in doc.get("topics", []))
+    tags = f'<div class="topic-list">{topics}</div>' if topics else ""
+    summary = f"<p>{escape(doc['summary'])}</p>" if doc.get("summary") else ""
+    url = doc["url"] if "url" in doc else f"./{doc['slug']}/"
+    privacy = ' referrerpolicy="no-referrer"' if "url" in doc else ""
+    return f'''<li><a class="doc-card" href="{escape(url)}"{privacy}>
+        <div><span class="doc-type">{escape(doc['type'])}</span><h3>{escape(doc['title'])}</h3>
+        {summary}{tags}</div>
         <span class="arrow">{icon(ARROW)}</span>
       </a></li>'''
 
 
+def product_icon(product):
+    style, path = PRODUCT_ICONS.get(product["slug"], ("container", CUBE))
+    return f'<span class="product-icon {style}">{icon(path, 26)}</span>'
+
+
 def product_card(product):
     return f'''<li><a class="product-card" href="./{product['slug']}/">
-        <span class="product-icon">{icon(CUBE, 27)}</span>
-        <div><small>{escape(product['category'])}</small><h3>{escape(product_title(product))}</h3>
-        <p>{escape(product['summary'])}</p></div><span class="arrow">{icon(ARROW)}</span>
+        <div class="product-card-head">{product_icon(product)}<span class="product-route" aria-hidden="true">/{escape(product['slug'])}</span><span class="arrow">{icon(ARROW, 20)}</span></div>
+        <div class="product-card-copy"><small>{escape(product['category'])}</small><h3>{escape(product_title(product))}</h3>
+        <p>{escape(product['summary'])}</p></div>
       </a></li>'''
+
+
+def featured_card(product, doc):
+    topics = "".join(f'<span class="topic">{escape(topic)}</span>' for topic in doc["topics"])
+    code = product.get("code", product["name"])
+    return f'''<a class="feature-card" href="./{product['slug']}/{doc['slug']}/">
+      <span class="feature-mark">{icon(PAGE, 27)}</span>
+      <div class="feature-copy"><span class="doc-type">{escape(code)} · {escape(doc['type'])}</span>
+        <h3>{escape(doc['title'])}</h3><p>{escape(doc['summary'])}</p><div class="topic-list">{topics}</div>
+      </div><span class="feature-action">阅读指南 {icon(ARROW, 18)}</span>
+    </a>'''
 
 
 def page(title, summary, base, nav, body):
@@ -75,14 +89,15 @@ def page(title, summary, base, nav, body):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{escape(summary)}">
-  <meta name="theme-color" content="#0c1a35">
+  <meta name="theme-color" content="#ffffff">
   <title>{escape(title)}</title>
+  <link rel="icon" type="image/svg+xml" href="{base}assets/site-icon.svg">
   <link rel="stylesheet" href="{base}assets/site.css">
 </head>
 <body>
   <a class="skip" href="#main">跳到主要内容</a>
   <header class="top"><div class="wrap top-inner">
-    <a class="brand" href="{base}"><span class="brand-mark">{icon(BOOK, 21)}</span><span>{SITE}</span></a>
+    <a class="brand" href="{base}"><img class="brand-mark" src="{base}assets/site-icon.svg" alt="" width="35" height="35"><span>{SITE}</span></a>
     <nav aria-label="主导航">{nav}</nav>
   </div></header>
   <main id="main" tabindex="-1">
@@ -96,23 +111,21 @@ def page(title, summary, base, nav, body):
 
 def home(products, featured_product, featured_doc):
     cards = "\n      ".join(product_card(product) for product in products)
-    layout = "landing-content" if len(products) == 1 else "landing-content expanded"
-    featured = document_card(featured_product, featured_doc, f"./{featured_product['slug']}/", featured=True)
+    featured = featured_card(featured_product, featured_doc)
     body = f'''    <section class="hero" aria-labelledby="hero-title"><div class="wrap hero-layout">
-      <div class="hero-copy"><span class="eyebrow" lang="en">Cloud Product Guides</span>
+      <div class="hero-copy"><span class="eyebrow" lang="en">~/cloud/guides</span>
         <h1 id="hero-title">{SITE}</h1>
-        <p>按产品查阅选型指南，了解能力边界、计费方式与成本测算口径。</p>
-        <a class="cta" href="#products">浏览产品目录 {icon(ARROW, 18)}</a>
+        <p>按产品查阅选型指南，了解能力边界、计费方式和成本测算。</p>
       </div><div class="hero-art">{HERO_ART}</div>
     </div></section>
-    <div class="wrap content {layout}">
+    <div class="wrap content landing-content">
       <section id="products" aria-labelledby="products-title">
-        <div class="section-head"><span class="eyebrow" lang="en">Products</span><h2 id="products-title">产品目录</h2></div>
+        <div class="section-head"><h2 id="products-title">产品目录</h2><span class="section-route" aria-hidden="true">/products</span></div>
         <ul class="product-grid">{cards}</ul>
       </section>
       <section id="featured" aria-labelledby="featured-title">
-        <div class="section-head"><span class="eyebrow" lang="en">Featured</span><h2 id="featured-title">推荐阅读</h2></div>
-        <ul class="docs">{featured}</ul>
+        <div class="section-head"><h2 id="featured-title">推荐阅读</h2><span class="section-route" aria-hidden="true">/featured</span></div>
+        {featured}
       </section>
     </div>'''
     nav = '<a href="#products">产品目录</a><a href="#featured">推荐阅读</a>'
@@ -126,20 +139,22 @@ def product_page(product):
     sections = []
     for anchor, label, english, items in (
         ("documents", "产品指南", "Guides", documents),
-        ("resources", "官方资料", "Official Resources", resources),
+        ("resources", "相关资料", "Resources", resources),
     ):
         if not items:
             continue
-        cards = "\n      ".join(document_card(product, doc, "./") for doc in items)
+        cards = "\n      ".join(document_card(doc) for doc in items)
         sections.append(f'''<section id="{anchor}" aria-labelledby="{anchor}-title">
       <div class="section-head"><span class="eyebrow" lang="en">{english}</span><h2 id="{anchor}-title">{label}</h2></div>
       <ul class="docs">{cards}</ul>
     </section>''')
+    if not sections:
+        sections.append(f'<p class="empty-state">{escape(product["empty_state"])}</p>')
     body = f'''    <nav class="wrap breadcrumb" aria-label="当前位置"><a href="../">首页</a>
       <span aria-hidden="true">/</span><a href="../#products">产品目录</a><span aria-hidden="true">/</span><span aria-current="page">{escape(title)}</span>
     </nav>
     <section class="product-head" aria-labelledby="product-title"><div class="wrap">
-      <span class="product-icon">{icon(CUBE, 27)}</span><div>
+      {product_icon(product)}<div>
         <span class="eyebrow">{escape(product['category'])}</span><h1 id="product-title">{escape(title)}</h1>
         <p>{escape(product['intro'])}</p>
       </div></div>
@@ -149,7 +164,7 @@ def product_page(product):
     if documents:
         nav += '<a href="#documents">产品指南</a>'
     if resources:
-        nav += '<a href="#resources">官方资料</a>'
+        nav += '<a href="#resources">相关资料</a>'
     return page(f"{title}｜{SITE}", product["intro"], "../", nav, body)
 
 
@@ -168,8 +183,8 @@ def main():
         check_slug(product["slug"], used_products)
         local_docs = product.get("documents", [])
         resources = product.get("resources", [])
-        if not local_docs and not resources:
-            raise ValueError(f"No documents or resources for {product['slug']}")
+        if not local_docs and not resources and not str(product.get("empty_state", "")).strip():
+            raise ValueError(f"Missing empty state for {product['slug']}")
         for resource in resources:
             url = urlsplit(resource["url"])
             if url.scheme != "https" or not url.hostname or url.username or url.password:
