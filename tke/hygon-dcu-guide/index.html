@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="查阅节点纳管、驱动检查、DCU 组件部署和整卡验证。">
+  <meta name="theme-color" content="#ffffff">
+  <title>TKE 集群海光机器操作手册｜腾讯云产品选型文档</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/site-icon.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="../../"><img class="brand-mark" src="../../assets/site-icon.svg" alt="" width="35" height="35"><span>腾讯云产品选型文档</span></a>
+    <nav aria-label="主导航"><a href="../">返回产品页</a></nav>
+  </div></header>
+  <main id="main" tabindex="-1">
+<div class="wrap guide-shell">
+<nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">容器服务 · TKE</a><span aria-hidden="true">/</span><span aria-current="page">控制台图文操作</span></nav>
+<header class="article-head" id="guide-top"><div class="guide-kicker"><span class="eyebrow">控制台图文操作</span></div><h1>TKE 集群海光机器操作手册</h1><div class="guide-entry"><p>先纳管节点并检查 DCU 驱动，再安装 dcu-gpu 组件、选择整卡或 vDCU 模式，最后用 Pod 验证。</p><ul><li><a href="#existing-node"><span class="jump-no">01</span><strong>添加已有节点</strong><span>适用于已购买的海光机器。</span></a></li><li><a href="#new-node-pool"><span class="jump-no">02</span><strong>新建节点池</strong><span>适用于随节点池采购机器；开通范围待确认。</span></a></li><li><a href="#s-3"><span class="jump-no">03</span><strong>安装与验收</strong><span>按截图安装组件，再检查容器内的设备状态。</span></a></li></ul></div></header>
+<div class="reading-grid">
+<aside class="reading-toc"><details open><summary>本文目录</summary><nav aria-label="本文目录"><ul><li><a class="toc-parent" href="#s-1">1. 接入准备</a></li><li><a class="toc-parent" href="#s-2">2. 节点纳管与驱动检查</a><ul><li class="level-3"><a href="#s-2-1">2.1 纳管方式</a></li><li class="level-4"><a href="#existing-node">途径 1：添加已有节点</a></li><li class="level-4"><a href="#new-node-pool">途径 2：新建节点池（适用范围待确认）</a></li><li class="level-3"><a href="#s-2-2">2.2 检查驱动</a></li></ul></li><li><a class="toc-parent" href="#s-3">3. 安装 DCU 组件并验证</a><ul><li class="level-3"><a href="#s-3-1">3.1 安装 dcu-gpu 组件</a></li><li class="level-3"><a href="#s-3-2">3.2 Pod 整卡验证</a></li></ul></li><li><a class="toc-parent" href="#s-4">4. 常见问题</a><ul><li class="level-3"><a href="#s-4-sub-1">hy-smi 返回 RSMI_NOT_SUPPORTED</a></li><li class="level-3"><a href="#s-4-sub-2">vDCU 模式创建 Pod 时出现 add operation does not apply</a></li></ul></li><li><a class="toc-parent" href="#s-5">附录：历史 Helm 部署</a><ul><li class="level-3"><a href="#s-5-sub-1">Helm 安装参考</a></li><li class="level-3"><a href="#s-5-sub-2">历史 Chart 与安装方式</a></li></ul></li></ul></nav></details></aside>
+<article class="reading-content"><p class="preview-note">控制台截图用于定位入口，已遮盖环境标识、网络地址等信息。实际可选机型、驱动及组件版本以目标环境为准。</p><section class="reading-section"><h2 id="s-1">1. 接入准备</h2>
+<ol>
+<li>确认目标海光机型已开通。</li>
+<li>如需预装 DCU 驱动的镜像，提前确认镜像可用。</li>
+</ol>
+</section><section class="reading-section"><h2 id="s-2">2. 节点纳管与驱动检查</h2>
+<h3 id="s-2-1">2.1 纳管方式</h3>
+<h4 id="existing-node">途径 1：添加已有节点</h4>
+<p>适用场景：将已从 CVM 或 HCC 控制台购买的海光机器加入现有集群。</p>
+<p><strong>步骤 1 · 打开添加入口</strong>：节点管理 → 节点 → 更多操作 → 添加已有节点。</p>
+<figure class="guide-figure" id="figure-1"><a href="screenshots/9c1c3e2f49e9842d7a1a20a1.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 1大图（新标签页）"><img src="screenshots/9c1c3e2f49e9842d7a1a20a1.png" alt="操作截图 1：途径 1：添加已有节点" class="doc-screenshot" data-screenshot="1" loading="lazy" decoding="async" width="3382" height="1590" /></a><figcaption><span>图 01</span>从节点列表进入「添加已有节点」<small>点击查看大图</small></figcaption></figure>
+<p><strong>步骤 2 · 配置节点</strong>：以下以 HCCPD1 为例。</p>
+<ul>
+<li>节点类型：普通节点</li>
+<li>机型：选择 <code>HCCPD1</code>。</li>
+</ul>
+<figure class="guide-figure" id="figure-2"><a href="screenshots/3af7da4655cfe01840bf7145.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 2大图（新标签页）"><img src="screenshots/3af7da4655cfe01840bf7145.png" alt="操作截图 2：途径 1：添加已有节点" class="doc-screenshot" data-screenshot="2" loading="lazy" decoding="async" width="2720" height="1550" /></a><figcaption><span>图 02</span>选择节点类型与海光机型<small>点击查看大图</small></figcaption></figure>
+<ul>
+<li>数据盘：按需配置设备与挂载点。
+<ul>
+<li>设备名称：原稿以 <code>/dev/nvme0n1</code>、<code>/dev/nvme1n1</code> 为例，以目标节点实测的盘符为准。</li>
+<li>挂载点：示例使用 <code>/var/lib/container</code>。此配置会将容器运行时、kubelet、Docker 数据和 Pod 日志相关目录绑定到数据盘。</li>
+</ul>
+</li>
+<li>自定义镜像（可选）：选择预装 DCU 驱动的镜像</li>
+</ul>
+<figure class="guide-figure" id="figure-3"><a href="screenshots/7c4129c898cfb3f2ea8fc3cb.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 3大图（新标签页）"><img src="screenshots/7c4129c898cfb3f2ea8fc3cb.png" alt="操作截图 3：途径 1：添加已有节点" class="doc-screenshot" data-screenshot="3" loading="lazy" decoding="async" width="2090" height="1552" /></a><figcaption><span>图 03</span>配置数据盘及自定义镜像<small>点击查看大图</small></figcaption></figure>
+<p>若未使用预装 DCU 驱动的镜像，等待 TKE 节点变为健康后，再登录节点安装驱动。安装步骤见「海光BW1000测试指导文档」的驱动安装部分。</p>
+<span id="section-74" class="anchor-alias" aria-hidden="true"></span><h4 id="new-node-pool">途径 2：新建节点池（适用范围待确认）</h4>
+<p><strong>操作入口</strong>：节点管理 → 新建节点池 → 普通节点。</p>
+<p>适用场景：随节点池采购新的海光机器；开通范围以实际环境为准。</p>
+<figure class="guide-figure" id="figure-4"><a href="screenshots/4ae9d33c14b0bd48825ab376.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 4大图（新标签页）"><img src="screenshots/4ae9d33c14b0bd48825ab376.png" alt="操作截图 4：途径 2：新建节点池（适用范围待确认）" class="doc-screenshot" data-screenshot="4" loading="lazy" decoding="async" width="2872" height="1334" /></a><figcaption><span>图 04</span>从「节点管理」打开「新建节点池」<small>点击查看大图</small></figcaption></figure>
+<figure class="guide-figure" id="figure-5"><a href="screenshots/80a7180b7e8bec05427ddf9b.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 5大图（新标签页）"><img src="screenshots/80a7180b7e8bec05427ddf9b.png" alt="操作截图 5：途径 2：新建节点池（适用范围待确认）" class="doc-screenshot" data-screenshot="5" loading="lazy" decoding="async" width="1806" height="1058" /></a><figcaption><span>图 05</span>选择「普通节点」并点击创建<small>点击查看大图</small></figcaption></figure>
+<figure class="guide-figure" id="figure-6"><a href="screenshots/066fed650566b6c19438a2a1.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 6大图（新标签页）"><img src="screenshots/066fed650566b6c19438a2a1.png" alt="操作截图 6：途径 2：新建节点池（适用范围待确认）" class="doc-screenshot" data-screenshot="6" loading="lazy" decoding="async" width="2876" height="1006" /></a><figcaption><span>图 06</span>在机型配置中选择「高性能计算集群」下的 HCCPD1<small>点击查看大图</small></figcaption></figure>
+<ul>
+<li>
+<p>机型：在「高性能计算集群」中选择「GPU 型 HCCPD1」。</p>
+</li>
+<li>
+<p>数据盘：按需配置设备与挂载点。</p>
+<ul>
+<li>设备名称：原稿以 <code>/dev/nvme0n1</code>、<code>/dev/nvme1n1</code> 为例，以目标节点实测的盘符为准。</li>
+<li>挂载点：可将一块盘挂载到 <code>/var/lib/container</code>；另一块盘按业务需要单独挂载。</li>
+</ul>
+</li>
+<li>
+<p>自定义镜像（可选）：选择预装 DCU 驱动的镜像或者UEFI镜像(需上节点手动安装驱动，参考: 海光BW1000测试指导文档)</p>
+</li>
+</ul>
+<h3 id="s-2-2">2.2 检查驱动</h3>
+<p>节点就绪后，用以下命令核对驱动模块是否加载。模块名称和依赖可能因驱动版本而异。</p>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>lsmod | grep -E &quot;hydcu|hycu&quot;
+</code></pre></div>
+<div class="code-panel"><div class="code-bar"><span>终端记录</span></div><pre tabindex="0" aria-label="终端记录"><code>$ lsmod |grep -E &quot;hydcu|hycu&quot;
+结果如下：表示正常安装
+    hydcu                1435342  0
+    hydcu_sched            34432  1 hydcu
+    hyttm                  61919  1 hydcu
+    hykcl                  46567  3 hydcu_sched,hydcu,hyttm
+    hy_extra               32140  3 hydcu_sched,hydcu,hykcl
+    amd_iommu_v2           18821  1 hydcu
+    drm_kms_helper        179394  2 hydcu,hykcl
+    drm                   429744  6 ttm,hydcu,hykcl,hyttm,drm_kms_helper
+    # 6.3.x及其以上的驱动
+    # lsmod |grep -E &quot;hydcu|hycu&quot;
+    hycu                 3371008  2
+    hydrm_ttm_helper       16384  1 hycu
+    hycu_sched             45056  1 hycu
+    hyttm                  86016  2 hycu,hydrm_ttm_helper
+    hykcl                  40960  5 hycu,hycu_sched,hyttm
+    hydrm_buddy            20480  1 hycu
+    hy_extra               65536  2 hycu,hycu_sched
+    iommu_v2               20480  1 hycu
+    drm_kms_helper        266240  5 hycu,drm_vram_helper,ast
+    drm                   585728  11 drm_kms_helper,hycu,drm_vram_helper,ast,hydrm_buddy,hycu_sched,drm_ttm_helper,hydrm_ttm_helper,hyttm,ttm
+</code></pre></div>
+</section><section class="reading-section"><h2 id="s-3">3. 安装 DCU 组件并验证</h2>
+<h3 id="s-3-1">3.1 安装 <code>dcu-gpu</code> 组件</h3>
+<p>在目标 TKE 集群中打开 <strong>组件管理 → 新建</strong>，选择 <code>dcu-gpu</code>。</p>
+<figure class="guide-figure" id="figure-7"><a href="screenshots/b116e2870cea40115164de85.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 7大图（新标签页）"><img src="screenshots/b116e2870cea40115164de85.png" alt="操作截图 7：3.1 安装 dcu-gpu 组件" class="doc-screenshot" data-screenshot="7" loading="lazy" decoding="async" width="2644" height="920" /></a><figcaption><span>图 07</span>打开组件管理并新建组件<small>点击查看大图</small></figcaption></figure>
+<figure class="guide-figure" id="figure-8"><a href="screenshots/61a648aef598684c10ec3afd.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 8大图（新标签页）"><img src="screenshots/61a648aef598684c10ec3afd.png" alt="操作截图 8：3.1 安装 dcu-gpu 组件" class="doc-screenshot" data-screenshot="8" loading="lazy" decoding="async" width="2750" height="986" /></a><figcaption><span>图 08</span>选择 dcu-gpu 组件<small>点击查看大图</small></figcaption></figure>
+<p>可根据需要，点击&quot;参数配置&quot;，选择整卡模式还是虚拟DCU模式(vDCU动态切分，供单卡多容器使用)</p>
+<figure class="guide-figure" id="figure-9"><a href="screenshots/eadbcaa1c3f4a7fc3453294c.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 9大图（新标签页）"><img src="screenshots/eadbcaa1c3f4a7fc3453294c.png" alt="操作截图 9：3.1 安装 dcu-gpu 组件" class="doc-screenshot" data-screenshot="9" loading="lazy" decoding="async" width="966" height="450" /></a><figcaption><span>图 09</span>选择整卡或 vDCU 模式<small>点击查看大图</small></figcaption></figure>
+<p>点击完成后，等待安装成功</p>
+<figure class="guide-figure" id="figure-10"><a href="screenshots/04d5b8f2e87488160f902c1d.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 10大图（新标签页）"><img src="screenshots/04d5b8f2e87488160f902c1d.png" alt="操作截图 10：3.1 安装 dcu-gpu 组件" class="doc-screenshot" data-screenshot="10" loading="lazy" decoding="async" width="1291" height="79" /></a><figcaption><span>图 10</span>确认组件安装状态<small>点击查看大图</small></figcaption></figure>
+<h3 id="s-3-2">3.2 Pod 整卡验证</h3>
+<p>以下 Bash 示例通过 heredoc 提交 Pod YAML。请先确认节点可用卡数和镜像访问权限，再按环境调整示例。</p>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>kubectl apply -f - &lt;&lt;EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dcu-pytorch-demo-taco
+spec:
+  containers:
+    - name: dcu-pytorch-demo
+      image: ccr.ccs.tencentyun.com/taco/taco-train:dtk25.04.4-torch2.5.1-py3.10-hccpd1-v1.0
+      command: [&quot;/bin/bash&quot;, &quot;-c&quot;, &quot;--&quot;]
+      args: [&quot;sleep infinity &amp; wait&quot;]
+      resources:
+        limits:
+          hygon.com/dcu: 3
+EOF
+</code></pre></div>
+<div class="code-panel"><div class="code-bar"><span>终端记录</span></div><pre tabindex="0" aria-label="终端记录"><code>$ kubectl exec -it dcu-pytorch-demo-taco bash
+$ root@dcu-pytorch-demo-taco:/workspace# python3 -c &quot;import torch;print(&#x27;pytorch version:&#x27;,torch.__version__);print(&#x27;DCU is&#x27;,torch.cuda.is_available())&quot;
+pytorch version: 2.5.1
+DCU is True
+$ hy-smi #查看DCU状态
+$ hy-smi --showtopo # 查看DCU互联状态
+</code></pre></div>
+<p>预期输出:</p>
+<figure class="guide-figure" id="figure-11"><a href="screenshots/db7d704d0e324e918b9d8984.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 11大图（新标签页）"><img src="screenshots/db7d704d0e324e918b9d8984.png" alt="操作截图 11：3.2 Pod 整卡验证" class="doc-screenshot" data-screenshot="11" loading="lazy" decoding="async" width="1776" height="786" /></a><figcaption><span>图 11</span>参考容器内 DCU 检查结果<small>点击查看大图</small></figcaption></figure>
+</section><section class="reading-section"><h2 id="s-4">4. 常见问题</h2>
+<h3 id="s-4-sub-1"><code>hy-smi</code> 返回 <code>RSMI_NOT_SUPPORTED</code></h3>
+<figure class="guide-figure" id="figure-12"><a href="screenshots/daf8dcad657781ceef7edeea.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 12大图（新标签页）"><img src="screenshots/daf8dcad657781ceef7edeea.png" alt="操作截图 12：hy-smi 返回 RSMI_NOT_SUPPORTED" class="doc-screenshot" data-screenshot="12" loading="lazy" decoding="async" width="1562" height="1204" /></a><figcaption><span>图 12</span>RSMI_NOT_SUPPORTED 报错示例<small>点击查看大图</small></figcaption></figure>
+<p>在容器内先执行 <code>source /opt/hyhal/env.sh</code>，再执行 <code>hy-smi</code>；请确认镜像包含该脚本。</p>
+<h3 id="s-4-sub-2">vDCU 模式创建 Pod 时出现 <code>add operation does not apply</code></h3>
+<figure class="guide-figure" id="figure-13"><a href="screenshots/f44c85503688d92f37e231eb.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看操作截图 13大图（新标签页）"><img src="screenshots/f44c85503688d92f37e231eb.png" alt="操作截图 13：vDCU 模式创建 Pod 时出现 add operation does not apply" class="doc-screenshot" data-screenshot="13" loading="lazy" decoding="async" width="3432" height="252" /></a><figcaption><span>图 13</span>vDCU 模式创建 Pod 的报错示例<small>点击查看大图</small></figcaption></figure>
+<p>先检查 Pod 的 <code>metadata.annotations</code> 是否存在；使用工作负载时检查 <code>spec.template.metadata.annotations</code>。具体注解键值源稿未给出，部署前待确认。</p>
+</section><section class="reading-section"><h2 id="s-5">附录：历史 Helm 部署</h2><details class="archive"><summary>展开历史命令（不用于新部署）</summary>
+<blockquote>
+<p><strong>已弃用</strong>：以下命令只供排查历史部署，不用于新装或生产切换。新部署走 §3.1 的集群组件管理入口。</p>
+</blockquote>
+<h3 id="s-5-sub-1">Helm 安装参考</h3>
+<p>参考<a href="https://helm.sh/docs/intro/install/" referrerpolicy="no-referrer">Helm | Installing Helm</a>安装helm</p>
+<h3 id="s-5-sub-2">历史 Chart 与安装方式</h3>
+<p>注意上海自动驾驶专区需要使用下面这个cos地址</p>
+<div class="code-panel"><div class="code-bar"><span>参考</span></div><pre tabindex="0" aria-label="参考"><code>https://tkeimages-shadc-1251707795.cos.ap-shanghai-adc.myqcloud.com/dcu-gpu-1.0.0.tgz
+</code></pre></div>
+<ul>
+<li>整卡模式部署(默认)</li>
+</ul>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz
+</code></pre></div>
+<ul>
+<li>vDCU动态切分模式部署</li>
+</ul>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code># 此项为固定标签,部署动态切分设备插件时需要查询此标签
+kubectl label nodes &lt;node-name&gt; dcu=on
+
+helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set mode=vdcu
+</code></pre></div>
+<ul>
+<li>模式切换</li>
+</ul>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code># 从整卡切换到 vDCU
+helm uninstall dcu-gpu
+
+# 此项为固定标签,部署动态切分设备插件时需要查询此标签
+kubectl label nodes &lt;node-name&gt; dcu=on
+
+helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set mode=vdcu
+
+# 从 vDCU 切换到整卡
+helm uninstall dcu-gpu
+
+helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set mode=full
+</code></pre></div>
+</details></section><nav class="reading-next" aria-label="继续阅读"><a href="../super-node-gpu-guide/"><span>同产品继续阅读</span><strong>TKE 超级节点 GPU 接入指南 →</strong></a><a href="#guide-top">返回顶部 ↑</a></nav></article>
+</div></div><span class="sr-only" aria-live="polite" data-copy-status></span><script>
+const status = document.querySelector("[data-copy-status]");
+if (navigator.clipboard) {
+  document.querySelectorAll("[data-copy]").forEach(button => {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const code = button.closest(".code-panel").querySelector("code");
+      try { await navigator.clipboard.writeText(code.textContent); status.textContent = "已复制代码"; }
+      catch { status.textContent = "未能复制，请手动选取代码"; }
+      const label = status.textContent;
+      button.textContent = label;
+      window.clearTimeout(button.resetTimer);
+      button.resetTimer = window.setTimeout(() => { button.textContent = "复制代码"; }, 1600);
+    });
+  });
+}
+const contents = document.querySelector(".reading-toc details");
+const desktop = window.matchMedia("(min-width: 861px)");
+const syncContents = () => { if (contents) contents.open = desktop.matches; };
+syncContents();
+desktop.addEventListener("change", syncContents);
+contents?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+  if (!desktop.matches) contents.open = false;
+}));
+const reveal = () => {
+  const target = document.getElementById(location.hash.slice(1));
+  const disclosure = target?.closest("details");
+  if (disclosure && !disclosure.open) { disclosure.open = true; target.scrollIntoView(); }
+};
+window.addEventListener("hashchange", reveal);
+reveal();
+</script>
+  </main>
+  <footer class="foot"><div class="wrap"><strong>腾讯云产品选型文档</strong><span>选型参考 · 产品能力与价格以官方文档和正式报价为准</span></div></footer>
+</body>
+</html>

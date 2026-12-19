@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="读懂凭证托管、沙箱请求注入、实例覆盖和限制。">
+  <meta name="theme-color" content="#ffffff">
+  <title>凭证注入（Credential Injection）｜腾讯云产品选型文档</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/site-icon.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="../../"><img class="brand-mark" src="../../assets/site-icon.svg" alt="" width="35" height="35"><span>腾讯云产品选型文档</span></a>
+    <nav aria-label="主导航"><a href="../">返回产品页</a></nav>
+  </div></header>
+  <main id="main" tabindex="-1">
+<div class="wrap guide-shell">
+<nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">Agent Runtime</a><span aria-hidden="true">/</span><span aria-current="page">端到端接入</span></nav>
+<header class="article-head" id="guide-top"><div class="guide-kicker"><span class="eyebrow">端到端接入</span></div><h1>凭证注入（Credential Injection）</h1><div class="guide-entry"><p>不要把凭证写进镜像、实例 Metadata 或业务代码。通过工具级策略控制哪些出站请求可以使用托管凭证。</p><ul><li><a href="#s-2-sub-1"><span class="jump-no">01</span><strong>托管凭证</strong><span>创建 Provider，为指定用户和 Scope 写入 Secret。</span></a></li><li><a href="#s-2-sub-3"><span class="jump-no">02</span><strong>配置注入规则</strong><span>限定目标并设置 Authorization 请求头。</span></a></li><li><a href="#s-5"><span class="jump-no">03</span><strong>核对继承与覆盖</strong><span>区分工具级授权、实例覆盖和更新边界。</span></a></li></ul></div></header>
+<div class="reading-grid">
+<aside class="reading-toc"><details open><summary>本文目录</summary><nav aria-label="本文目录"><ul><li><a class="toc-parent" href="#s-1">一、凭证注入的作用</a></li><li><a class="toc-parent" href="#s-2">二、端到端使用流程</a><ul><li class="level-3"><a href="#s-2-sub-1">步骤 1：创建 CredentialProvider</a></li><li class="level-3"><a href="#s-2-sub-2">步骤 2：写入 ManagedSecret</a></li><li class="level-3"><a href="#s-2-sub-3">步骤 3：创建沙箱工具，配置 NetworkPolicy</a></li><li class="level-3"><a href="#s-2-sub-4">步骤 4：创建沙箱实例</a></li><li class="level-3"><a href="#s-2-sub-5">步骤 5：发起业务请求</a></li><li class="level-3"><a href="#s-2-sub-6">全链路数据流</a></li></ul></li><li><a class="toc-parent" href="#s-3">三、关键机制说明</a><ul><li class="level-3"><a href="#s-3-sub-1">CEL 表达式</a></li><li class="level-3"><a href="#s-3-sub-2">Header 操作类型</a></li><li class="level-3"><a href="#s-3-sub-3">Metadata 动态化</a></li></ul></li><li><a class="toc-parent" href="#s-4">四、安全保障</a></li><li><a class="toc-parent" href="#s-5">五、实例级 NetworkPolicy 覆盖</a></li><li><a class="toc-parent" href="#s-6">六、限制</a></li></ul></nav></details></aside>
+<article class="reading-content"><p class="preview-note">适用于本文所述已启用的 VPC 工具；本文只展示请求头注入。</p><section class="reading-section"><h2 id="s-1">一、凭证注入的作用</h2>
+<p>平台可为命中规则的 HTTP/HTTPS 出站请求设置认证请求头。应用仍然访问原业务地址，既不需要读取托管凭证，也不需要在代码中拼接认证请求头。</p>
+<ul>
+<li><strong>隔离凭证值</strong>：由平台在转发时获取并注入，不把托管值交给沙箱进程。应用仍可能触发获准的业务请求，因此必须限制目标主机、端口、路径和方法；上游也不能回显凭证。</li>
+<li><strong>集中管理与审计</strong>：凭证由平台托管，按实例传入的索引选取。审计不应记录凭证值。</li>
+<li><strong>使用前提</strong>：按已开通的工具和运行环境确认支持范围；HTTPS 请求头处理还需要客户端信任平台提供的 CA。</li>
+</ul>
+</section><section class="reading-section"><h2 id="s-2">二、端到端使用流程</h2><nav class="reference-jumps" aria-label="接入步骤"><strong>接入步骤</strong><ul><li><a href="#s-2-sub-1">建 Provider</a></li><li><a href="#s-2-sub-2">存凭证</a></li><li><a href="#s-2-sub-3">配规则</a></li><li><a href="#s-2-sub-4">启动实例</a></li><li><a href="#s-2-sub-5">发请求</a></li></ul></nav>
+<p>以 Agent 调用外部 API 为例，完整演示从凭证托管到 Agent 使用的全链路。</p>
+<h3 id="s-2-sub-1">步骤 1：创建 CredentialProvider</h3>
+<p>创建一个 SecretMultiUser 类型的 Provider，用于按用户维度托管凭证：</p>
+<p><strong>CreateCredentialProvider</strong></p>
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
+  &quot;Name&quot;: &quot;my-api-secret&quot;,
+  &quot;Type&quot;: &quot;SecretMultiUser&quot;,
+  &quot;Tags&quot;: [{&quot;Key&quot;: &quot;purpose&quot;, &quot;Value&quot;: &quot;api-auth&quot;}]
+}
+</code></pre></div>
+<p><strong>返回</strong></p>
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
+  &quot;ProviderId&quot;: &quot;agc-xxxx-001&quot;
+}
+</code></pre></div>
+<h3 id="s-2-sub-2">步骤 2：写入 ManagedSecret</h3>
+<p>为具体用户写入需要注入的凭证：</p>
+<p><strong>SetManagedSecret</strong></p>
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
+  &quot;CredentialProviderId&quot;: &quot;agc-xxxx-001&quot;,
+  &quot;UserId&quot;: &quot;u_12345&quot;,
+  &quot;Scope&quot;: &quot;default&quot;,
+  &quot;Secret&quot;: &quot;&lt;需要注入的凭证值，如 API Token&gt;&quot;,
+  &quot;OverwriteAllowed&quot;: false
+}
+</code></pre></div>
+<p>SecretMultiUser 按 UserId + Scope 隔离存储。同一个 Provider 可以托管多个用户的凭证，每个用户通过不同的 UserId 区分。</p>
+<h3 id="s-2-sub-3">步骤 3：创建沙箱工具，配置 NetworkPolicy</h3>
+<p>在创建沙箱工具时，通过 NetworkPolicy 声明：</p>
+<ul>
+<li><strong>CredentialProviders</strong>：凭证从哪获取（引用 步骤 1 的 ProviderId）</li>
+<li><strong>Rules + Transform</strong>：哪些请求需要注入、注入什么</li>
+</ul>
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
+  &quot;ToolName&quot;: &quot;my-agent&quot;,
+  &quot;ToolType&quot;: &quot;custom&quot;,
+  &quot;NetworkPolicy&quot;: {
+    &quot;DefaultDecision&quot;: &quot;deny&quot;,
+    &quot;CredentialProviders&quot;: [
+      {
+        &quot;Type&quot;: &quot;agentruntime&quot;,
+        &quot;Name&quot;: &quot;managed_secret&quot;,
+        &quot;ProviderConfig&quot;: {
+          &quot;ProviderId&quot;: &quot;agc-xxxx-001&quot;,
+          &quot;SecretMultiUserParameter&quot;: {
+            &quot;UserId&quot;: &quot;${metadata.user_id}&quot;,
+            &quot;Scope&quot;: &quot;${metadata.scope}&quot;
+          }
+        }
+      }
+    ],
+    &quot;Rules&quot;: [
+      {
+        &quot;Name&quot;: &quot;inject-api-auth&quot;,
+        &quot;Resources&quot;: [
+          {
+            &quot;Hosts&quot;: [&quot;api.example.com&quot;],
+            &quot;Ports&quot;: [&quot;443&quot;]
+          }
+        ],
+        &quot;Decision&quot;: &quot;allow&quot;,
+        &quot;Transform&quot;: {
+          &quot;TransformConfigurations&quot;: [
+            {
+              &quot;TransformType&quot;: &quot;Header&quot;,
+              &quot;HeaderTransformConfigurations&quot;: [
+                {
+                  &quot;Operation&quot;: &quot;Remove&quot;,
+                  &quot;Header&quot;: &quot;Authorization&quot;
+                },
+                {
+                  &quot;Operation&quot;: &quot;Set&quot;,
+                  &quot;Header&quot;: &quot;Authorization&quot;,
+                  &quot;ValueExpression&quot;: &quot;\&quot;Bearer \&quot; + credential.managed_secret&quot;
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        &quot;Name&quot;: &quot;deny-all-other&quot;,
+        &quot;Resources&quot;: [{&quot;Hosts&quot;: [&quot;*&quot;]}],
+        &quot;Decision&quot;: &quot;deny&quot;
+      }
+    ]
+  }
+}
+</code></pre></div>
+<p><strong>配置含义</strong>：</p>
+<ul>
+<li>CredentialProviders：声明一个名为 managed_secret 的凭证源，指向 步骤 1 创建的 Provider。运行时通过 ${metadata.user_id} + ${metadata.scope} 选择对应用户的 Secret</li>
+<li>credential.managed_secret：CEL 表达式中直接引用 Provider Name，获取该用户存储的 Secret 值。系统自动推导依赖关系，无需显式声明 CredentialProviderRefs</li>
+<li>Rules[0]：匹配所有发往 api.example.com:443 的请求，先 Remove 已有 Authorization（防伪造），再 Set 平台注入的真实 Token</li>
+<li>Rules[1]：其他所有请求拒绝出站</li>
+</ul>
+<h3 id="s-2-sub-4">步骤 4：创建沙箱实例</h3>
+<p><strong>StartSandboxInstance</strong></p>
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
+  &quot;ToolId&quot;: &quot;tool-my-agent&quot;,
+  &quot;Timeout&quot;: &quot;30m&quot;,
+  &quot;Metadata&quot;: [
+    {&quot;Name&quot;: &quot;user_id&quot;, &quot;Value&quot;: &quot;u_12345&quot;},
+    {&quot;Name&quot;: &quot;scope&quot;, &quot;Value&quot;: &quot;default&quot;}
+  ]
+}
+</code></pre></div>
+<p>Metadata 中的 user_id 和 scope 渲染到 SecretMultiUserParameter 的模板中，选择 步骤 2 写入的 Secret。不同实例传入不同 user_id 即可使用不同用户的凭证。Metadata 格式为 Name/Value 数组。</p>
+<h3 id="s-2-sub-5">步骤 5：发起业务请求</h3>
+<div class="code-panel"><div class="code-bar"><span>Python</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Python"><code>import requests
+
+# Agent 不需要知道凭证的存在
+response = requests.get(&quot;https://api.example.com/v1/data&quot;)
+# 实际发出的请求:
+#   GET https://api.example.com/v1/data
+#   Authorization: Bearer &lt;Secret值&gt;   ← 平台自动注入
+</code></pre></div>
+<h3 id="s-2-sub-6">全链路数据流</h3>
+<div class="code-panel"><div class="code-bar"><span>参考</span></div><pre tabindex="0" aria-label="参考"><code>Agent 发起请求（无凭证）
+       ↓
+ZeroProxy Sidecar 拦截
+       ↓ 匹配 Rule &quot;inject-api-auth&quot;，发现有 Transform
+       ↓
+转发到 ZeroProxy Gateway
+       ↓
+Gateway 解析 Transform → 根据 UserId+Scope 从凭证服务获取 Secret
+       ↓
+Gateway 按 HeaderTransformConfigurations 注入 Header
+       ↓
+Gateway 将请求转发到 api.example.com（已带凭证）
+       ↓
+API 返回响应 → 原路返回给 Agent
+</code></pre></div>
+</section><section class="reading-section"><h2 id="s-3">三、关键机制说明</h2>
+<h3 id="s-3-sub-1">CEL 表达式</h3>
+<p>Transform 中的 ValueExpression 使用 CEL 表达式计算注入值：</p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>变量</strong></th>
+<th><strong>类型</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>credential.&lt;provider_name&gt;</td>
+<td>dynamic</td>
+<td>从凭证服务获取的 Secret 值（SecretMultiUser 场景）</td>
+</tr>
+<tr>
+<td>metadata[&quot;&lt;key&gt;&quot;]</td>
+<td>string</td>
+<td>沙箱实例的 Metadata</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code-panel"><div class="code-bar"><span>参考</span></div><pre tabindex="0" aria-label="参考"><code>// 拼接 Bearer Token
+&quot;Bearer &quot; + credential.managed_secret
+
+// 引用 Metadata
+metadata[&quot;user_id&quot;]
+
+// 静态值（注意 JSON 中需转义引号）
+&quot;network-policy-credential-injection&quot;
+
+// Metadata 仅传业务索引，不存放凭证值。
+</code></pre></div>
+<h3 id="s-3-sub-2">Header 操作类型</h3>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>Operation</strong></th>
+<th><strong>说明</strong></th>
+<th><strong>ValueExpression</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Set</td>
+<td>设置 Header（覆盖已有值）</td>
+<td>必填</td>
+</tr>
+<tr>
+<td>Append</td>
+<td>追加 Header 值</td>
+<td>必填</td>
+</tr>
+<tr>
+<td>Remove</td>
+<td>删除 Header</td>
+<td>不需要</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s-3-sub-3">Metadata 动态化</h3>
+<ul>
+<li>${metadata.xxx} 模板在策略下发时渲染（用于 CredentialProvider 配置中）</li>
+<li>metadata[&quot;xxx&quot;] 在 CEL 表达式中引用（用于 ValueExpression）</li>
+<li>更新实例 Metadata 后，平台自动重新渲染并推送策略</li>
+<li>不同实例通过 Metadata 使用不同凭证（多租户隔离）</li>
+</ul>
+</section><section class="reading-section"><h2 id="s-4">四、安全保障</h2>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>特性</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>凭证不进沙箱</td>
+<td>获取和注入在 Gateway 完成</td>
+</tr>
+<tr>
+<td>Header 清洗</td>
+<td>Remove + Set 防止 Agent 伪造</td>
+</tr>
+<tr>
+<td>Fail Closed</td>
+<td>Gateway 不可用时拒绝请求</td>
+</tr>
+<tr>
+<td>工具级锁定</td>
+<td>工具需预先具备 Transform 能力；已启用后可按实例策略覆盖</td>
+</tr>
+<tr>
+<td>审计记录</td>
+<td>每次注入记录到审计日志</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="reading-section"><h2 id="s-5">五、实例级 NetworkPolicy 覆盖</h2>
+<p>实例创建时可以通过 NetworkPolicy 参数覆盖工具默认策略：</p>
+<ul>
+<li><strong>不传 NetworkPolicy</strong>：继承工具级 NetworkPolicy（包括 Transform）</li>
+<li><strong>传入 NetworkPolicy</strong>：整体覆盖工具默认值
+实例级 Transform 规则：</li>
+</ul>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>场景</strong></th>
+<th><strong>行为</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具有 Transform，实例不传 NetworkPolicy</td>
+<td>继承工具的 Transform</td>
+</tr>
+<tr>
+<td>工具有 Transform，实例传入含 Transform 的 NetworkPolicy</td>
+<td>允许，实例 Transform 覆盖工具的</td>
+</tr>
+<tr>
+<td>工具无 Transform，实例传入含 Transform 的 NetworkPolicy</td>
+<td><strong>拒绝</strong>，返回参数错误</td>
+</tr>
+</tbody>
+</table></div>
+<p>即：工具必须先声明 Transform 能力，实例才能覆盖或继承。</p>
+</section><section class="reading-section"><h2 id="s-6">六、限制</h2>
+<ul>
+<li>需要 <strong>VPC 网络模式</strong>的沙箱工具</li>
+<li>本文只演示 <code>Header</code> 注入。<code>JsonBody</code> 和请求签名的开放范围待确认，不按本文示例推定可用。</li>
+<li>更新工具 NetworkPolicy 不自动更新已创建实例的策略</li>
+<li>工具未声明 Transform 时，实例级请求不能自行添加 CredentialProviders 或 Transform</li>
+</ul>
+</section><nav class="reading-next" aria-label="继续阅读"><a href="../sandbox-network-policy/"><span>同产品继续阅读</span><strong>NetworkPolicy：沙箱出口网络策略 →</strong></a><a href="#guide-top">返回顶部 ↑</a></nav></article>
+</div></div><span class="sr-only" aria-live="polite" data-copy-status></span><script>
+const status = document.querySelector("[data-copy-status]");
+if (navigator.clipboard) {
+  document.querySelectorAll("[data-copy]").forEach(button => {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const code = button.closest(".code-panel").querySelector("code");
+      try { await navigator.clipboard.writeText(code.textContent); status.textContent = "已复制代码"; }
+      catch { status.textContent = "未能复制，请手动选取代码"; }
+      const label = status.textContent;
+      button.textContent = label;
+      window.clearTimeout(button.resetTimer);
+      button.resetTimer = window.setTimeout(() => { button.textContent = "复制代码"; }, 1600);
+    });
+  });
+}
+const contents = document.querySelector(".reading-toc details");
+const desktop = window.matchMedia("(min-width: 861px)");
+const syncContents = () => { if (contents) contents.open = desktop.matches; };
+syncContents();
+desktop.addEventListener("change", syncContents);
+contents?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+  if (!desktop.matches) contents.open = false;
+}));
+const reveal = () => {
+  const target = document.getElementById(location.hash.slice(1));
+  const disclosure = target?.closest("details");
+  if (disclosure && !disclosure.open) { disclosure.open = true; target.scrollIntoView(); }
+};
+window.addEventListener("hashchange", reveal);
+reveal();
+</script>
+  </main>
+  <footer class="foot"><div class="wrap"><strong>腾讯云产品选型文档</strong><span>选型参考 · 产品能力与价格以官方文档和正式报价为准</span></div></footer>
+</body>
+</html>

@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="查阅 GPU Pod 的前置条件、规格声明、卡型匹配和常见问题。">
+  <meta name="theme-color" content="#ffffff">
+  <title>TKE 超级节点 GPU 接入指南｜腾讯云产品选型文档</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/site-icon.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="../../"><img class="brand-mark" src="../../assets/site-icon.svg" alt="" width="35" height="35"><span>腾讯云产品选型文档</span></a>
+    <nav aria-label="主导航"><a href="../">返回产品页</a></nav>
+  </div></header>
+  <main id="main" tabindex="-1">
+<div class="wrap guide-shell">
+<nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">容器服务 · TKE</a><span aria-hidden="true">/</span><span aria-current="page">GPU 接入与规格速查</span></nav>
+<header class="article-head" id="guide-top"><div class="guide-kicker"><span class="eyebrow">GPU 接入与规格速查</span></div><h1>TKE 超级节点 GPU 接入指南</h1><div class="guide-entry"><p>规格确定时，用 Pod 注解明确卡型、卡数、CPU 和内存；需要系统匹配时，用容器资源声明配合卡型注解。</p><ul><li><a href="#s-1"><span class="jump-no">01</span><strong>先确认能否下单</strong><span>核对超级节点、卡型开通和资源预留。</span></a></li><li><a href="#s-2"><span class="jump-no">02</span><strong>选声明方式</strong><span>对比精确声明和按容器资源推算。</span></a></li><li><a href="#s-4-6"><span class="jump-no">03</span><strong>查卡型与资源名</strong><span>业务卡名不一定等于注解值。</span></a></li></ul></div></header>
+<div class="reading-grid">
+<aside class="reading-toc"><details open><summary>本文目录</summary><nav aria-label="本文目录"><ul><li><a class="toc-parent" href="#s-1">1. 前置条件</a></li><li><a class="toc-parent" href="#s-2">2. 统一接入方式</a><ul><li class="level-3"><a href="#s-2-sub-1">annotation 放置位置（重要）</a></li><li class="level-3"><a href="#s-2-1">2.1 方式 A：用注解精确声明规格</a></li><li class="level-3"><a href="#s-2-2">2.2 方式 B：声明卡型，由容器资源推算规格</a></li><li class="level-3"><a href="#s-2-3">2.3 卡型匹配策略</a></li></ul></li><li><a class="toc-parent" href="#s-3">3. 进阶特性</a><ul><li class="level-3"><a href="#s-3-1">3.1 镜像缓存（推荐开启，加速冷启动）</a></li><li class="level-3"><a href="#s-3-2">3.2 Pod 磁盘配置</a></li><li class="level-3"><a href="#s-3-3">3.3 GPU 驱动版本</a></li><li class="level-3"><a href="#s-3-4">3.4 资源不足时自动升配</a></li></ul></li><li><a class="toc-parent" href="#s-4">4. 各卡型接入方式</a><ul><li class="level-3"><a href="#s-4-6">GPU 卡型与资源名速查</a></li><li class="level-3"><a href="#s-4-1">4.1 PRO5000（多机型）</a></li><li class="level-3"><a href="#s-4-2">4.2 5090Dv2</a></li><li class="level-3"><a href="#s-4-3">4.3 RTX5880 ada</a></li><li class="level-3"><a href="#s-4-4">4.4 P600</a></li><li class="level-3"><a href="#s-4-5">4.5 TG150（天垓 150，国产化）</a></li></ul></li><li><a class="toc-parent" href="#s-5">5. 规格约束</a></li><li><a class="toc-parent" href="#s-6">6. 预付费（包年包月）购买说明</a><ul><li class="level-3"><a href="#s-6-1">6.1 购买流程</a></li><li class="level-3"><a href="#s-6-2">6.2 按量 Pod 匹配包月资源</a></li></ul></li><li><a class="toc-parent" href="#s-7">7. 常见问题</a><ul><li class="level-3"><a href="#q0">Q0: Pod 一直 Pending，事件显示无可用资源 / 无匹配节点</a></li><li class="level-3"><a href="#q1">Q1: Pod 一直 Pending，事件显示 no matching gpu spec</a></li><li class="level-3"><a href="#q2">Q2: 5090Dv2 填 gpu-type: &#x27;5090dv2&#x27; 调度失败</a></li><li class="level-3"><a href="#q3">Q3: 指定 PRO5000 但不加 *机型，Pod 调度失败</a></li><li class="level-3"><a href="#q4">Q4: TG150 使用 nvidia.com/gpu 导致调度失败</a></li><li class="level-3"><a href="#q5">Q5: GPU 镜像拉取太慢，Pod 启动耗时数分钟</a></li><li class="level-3"><a href="#q6">Q6: 内存写成 96G 报错</a></li><li class="level-3"><a href="#q7">Q7：Pod 磁盘空间不足</a></li><li class="level-3"><a href="#q8">Q8: 容器内 CUDA 报驱动版本过低 / 框架无法初始化</a></li><li class="level-3"><a href="#q9">Q9：存量 GPU Pod 匹配包月资源</a></li></ul></li></ul></nav></details></aside>
+<article class="reading-content"><p class="preview-note">卡型、开通范围和库存随地域及可用区变化。驱动取值和计费切换待确认，不作为对外承诺。</p><p>本文档描述如何在 EKS 超级节点上申请和使用 GPU Pod，涵盖前置条件、Pod annotation 声明方式、卡型匹配策略、镜像缓存 / 磁盘 / 驱动版本等进阶特性、YAML 示例、多机型调度、预付费（包年包月）购买与按量转包月、常见问题排查。</p>
+<section class="reading-section"><h2 id="s-1">1. 前置条件</h2>
+<p>接入前先确认集群已就绪，并按目标地域、可用区和卡型确认白名单、库存及资源预留要求。</p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>#</strong></th>
+<th><strong>前置条件</strong></th>
+<th><strong>说明</strong></th>
+<th><strong>负责方</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>已创建 TKE 集群 + 超级节点</strong></td>
+<td>集群内需存在至少一个超级节点（Serverless 节点），GPU Pod 调度到超级节点上运行</td>
+<td>客户自行创建</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>已开通目标卡型</strong></td>
+<td>GPU 卡型默认不开放，需按目标卡型（如 5090Dv2 / PRO5000 / RTX5880 / P600 / TG150）单独申请白名单</td>
+<td>需提前联系产品/架构师提单</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>已完成前置资源预留</strong></td>
+<td>GPU 资源需提前锁定库存，避免下单时无货；预留需明确地域、可用区、卡型、规格、数量</td>
+<td>需提前联系产品/架构师提单</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>核对清单</strong></p>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code># 1. 确认集群内存在超级节点（标签含 eks / eklet）
+kubectl get nodes -L node.kubernetes.io/instance-type
+
+# 2. 确认超级节点就绪
+kubectl get nodes -o wide | grep -i eklet
+</code></pre></div>
+<blockquote>
+<p><strong>注意</strong>：<strong>白名单与资源预留是按「地域 + 可用区 + 卡型」粒度生效的</strong>。同一客户在 A 可用区已开白，不代表 B 可用区可用。跨地域扩容需重新确认。</p>
+</blockquote>
+</section><section class="reading-section"><h2 id="s-2">2. 统一接入方式</h2><div class="choice-pair"><a href="#s-2-1"><span>方式 A · 精确声明</span><strong>规格已知，直接锁定</strong><small>在 Pod 注解中填写卡型、卡数、CPU 和内存。</small></a><a href="#s-2-2"><span>方式 B · 系统匹配</span><strong>按容器资源选择档位</strong><small>指定卡型，使用容器资源声明请求 GPU、CPU 和内存。</small></a></div>
+<p>通过 Pod annotation 声明 GPU 型号 + 资源规格。超级节点支持 <strong>两种规格声明方式</strong>，可任选其一。</p>
+<h3 id="s-2-sub-1">annotation 放置位置（重要）</h3>
+<p>本文所有注解均为 <strong>Pod 级别注解</strong>。实际业务通常使用 Deployment / StatefulSet 等工作负载而非裸 Pod，此时注解必须写在 <strong>.spec.template.metadata.annotations</strong> 字段下：</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-gpu-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-gpu-app
+  template:
+    metadata:
+      labels:
+        app: my-gpu-app
+      annotations:
+        # ✅ Pod 注解写在 .spec.template.metadata.annotations
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>方式</strong></th>
+<th><strong>放置位置</strong></th>
+<th><strong>生效范围</strong></th>
+<th><strong>优先级</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工作负载 Pod 注解</td>
+<td>.spec.template.metadata.annotations</td>
+<td>该工作负载的所有 Pod</td>
+<td>高</td>
+</tr>
+<tr>
+<td>全局配置</td>
+<td>kube-system 命名空间下 eks-config ConfigMap 的 data.pod.annotations</td>
+<td>集群内所有超级节点 Pod</td>
+<td>低</td>
+</tr>
+</tbody>
+</table></div>
+<p>控制台操作入口：集群详情 → 工作负载 → 操作 → 更多 → <strong>编辑 Annotation / 编辑 YAML</strong>。</p>
+<p>下文代码片段中只列出单行 annotation 的，均指放在 .spec.template.metadata.annotations 下。</p>
+<h3 id="s-2-1">2.1 方式 A：用注解精确声明规格</h3>
+<p>用 4 个 annotation 完整锁定 GPU 型号、卡数、CPU、内存，系统直接按此匹配底层机型规格：</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-gpu-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-gpu-app
+  template:
+    metadata:
+      labels:
+        app: my-gpu-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;    # GPU 型号，见 §4.6 取值速查表
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;       # GPU 卡数
+        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;            # vCPU 核数
+        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;          # 内存，必须以 Gi 为单位（不可用 G）
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<h3 id="s-2-2">2.2 方式 B：声明卡型，由容器资源推算规格</h3>
+<p>只填 gpu-type，系统会根据容器 resources.requests / resources.limits 中的 CPU、内存用量，<strong>自动计算出合适规格的 GPU Pod</strong>：</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-gpu-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-gpu-app
+  template:
+    metadata:
+      labels:
+        app: my-gpu-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+        resources:
+          requests:
+            cpu: &quot;32&quot;
+            memory: &quot;96Gi&quot;
+          limits:
+            nvidia.com/gpu: &quot;1&quot;      # NVIDIA 系列
+            # iluvatar.com/gpu: &quot;1&quot;  # 天垓 TG150 专用（非 nvidia.com/gpu）
+            cpu: &quot;32&quot;
+            memory: &quot;96Gi&quot;
+</code></pre></div>
+<p><strong>两种方式对比</strong></p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>维度</strong></th>
+<th><strong>方式 A（annotation 精确声明）</strong></th>
+<th><strong>方式 B（request/limit 推算）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>规格确定性</td>
+<td>高，完全由用户指定</td>
+<td>由系统向上就近匹配档位</td>
+</tr>
+<tr>
+<td>适用场景</td>
+<td>生产环境、成本精算、规格固定</td>
+<td>快速验证、弹性伸缩、规格不敏感</td>
+</tr>
+<tr>
+<td>风险</td>
+<td>规格不合法会直接调度失败</td>
+<td>可能匹配到不符合预期的cpu、mem规格</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s-2-3">2.3 卡型匹配策略</h3>
+<p>gpu-type 支持以下写法：</p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>写法</strong></th>
+<th><strong>含义</strong></th>
+<th><strong>示例</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单一型号</td>
+<td>只匹配该型号</td>
+<td>eks.tke.cloud.tencent.com/gpu-type: '5090d'</td>
+</tr>
+<tr>
+<td><strong>优先级列表</strong>（逗号分隔）</td>
+<td>按顺序尝试，前面的优先；前者库存不足时自动降级到后者</td>
+<td>eks.tke.cloud.tencent.com/gpu-type: '5090d,5880ada'</td>
+</tr>
+<tr>
+<td><strong>型号 * 机型</strong></td>
+<td>多机型逻辑卡型必须显式指定底层机型</td>
+<td>eks.tke.cloud.tencent.com/gpu-type: 'PRO5000*gc50s'</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>匹配规则说明</strong>：</p>
+<ol>
+<li>系统按 gpu-type 声明的顺序依次尝试，命中第一个「<strong>该地域/可用区在售 + 有库存 + 规格档位合法</strong>」的型号</li>
+<li>若声明的型号在当前可用区未售卖，该型号会被跳过；可用组合以实际销售范围为准</li>
+<li>所有候选型号都无法满足时，Pod 保持 Pending，事件中给出 no matching gpu spec 或库存不足提示</li>
+<li>配合 eks.tke.cloud.tencent.com/spec-auto-upgrade: 'true' 可在资源不足时按 CPU 尝试一次升配，成功后按实际规格计费
+<strong>多型号容灾示例</strong>（优先 5090Dv2，不足时降级 RTX5880）：</li>
+</ol>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>spec:
+  template:
+    metadata:
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d,5880ada&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+</code></pre></div>
+</section><section class="reading-section"><h2 id="s-3">3. 进阶特性</h2>
+<p>以下 annotation 均加在 Pod 级别，与 GPU 类型声明并列。</p>
+<h3 id="s-3-1">3.1 镜像缓存（推荐开启，加速冷启动）</h3>
+<p>GPU 镜像通常几十 GB，首次拉取耗时显著。镜像缓存有两种使用方式：</p>
+<p><strong>方式一：自动镜像缓存（推荐）</strong></p>
+<p>填 auto，平台自动为 Pod 匹配或创建镜像快照。已有符合条件的缓存时，首次创建也可命中；未命中时，本次正常拉取镜像，之后生成快照供后续符合条件的 Pod 使用。适合绝大多数场景，无需手动管理缓存资源。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
+</code></pre></div>
+<p><strong>方式二：指定已有镜像缓存实例</strong></p>
+<p>由用户提前在控制台或通过 CRD 手动创建镜像缓存实例，并在 annotation 中绑定实例 ID。匹配已有缓存时，Pod 首次创建也可提速，适合对冷启动时间有极致追求的场景，但需要自行管理缓存实例的生命周期。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/use-image-cache: &#x27;imc-xxxxxxxx&#x27;   # 替换为实际缓存实例 ID
+</code></pre></div>
+<p><strong>两种方式对比</strong></p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>维度</strong></th>
+<th><strong>自动镜像缓存（auto）</strong></th>
+<th><strong>指定缓存实例（imc-xxx）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首次创建 Pod</td>
+<td>已有可用缓存时可提速</td>
+<td>指定缓存可用且匹配时可提速</td>
+</tr>
+<tr>
+<td>后续创建 Pod</td>
+<td>命中时可提速</td>
+<td>指定缓存仍可用且匹配时可提速</td>
+</tr>
+<tr>
+<td>缓存管理</td>
+<td>平台自动</td>
+<td>用户自行创建与维护</td>
+</tr>
+<tr>
+<td>适用场景</td>
+<td>绝大多数场景</td>
+<td>对首次创建速度有极致追求</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>推荐</strong>：默认使用<strong>自动镜像缓存</strong>（auto）；仅当业务对 <strong>Pod 首次创建速度</strong>也有极致要求时，再选择自行创建并指定镜像缓存实例。</p>
+<h3 id="s-3-2">3.2 Pod 磁盘配置</h3>
+<p>超级节点 Pod 默认提供 <strong>20 GiB 免费高性能云盘</strong>。磁盘容量由 <code>pod-resource</code> 的 <code>disk.size</code> 声明，超出免费额度的部分，按所选磁盘类型的按量价格计费。估算容量时同时考虑容器镜像、模型权重和写盘量。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
+</code></pre></div>
+<p>未显式声明 <code>pod-resource</code> 时，旧的 <code>root-cbs-size</code> 和 <code>image-cache-disk-size</code> 仍可兼容：两项都声明时容量取两者之和，只声明一项时取该项。新工作负载统一使用 <code>pod-resource</code>。参见<a href="https://cloud.tencent.cn/document/product/302/44173" referrerpolicy="no-referrer">超级节点 Annotation 说明</a>。</p>
+<h3 id="s-3-3">3.3 GPU 驱动版本</h3>
+<blockquote>
+<p><strong>待确认 · 驱动取值</strong>：示例按本文取值表统一格式。默认驱动及各地域、卡型可用取值须向产品确认。</p>
+</blockquote>
+<p>通过 eklet-version annotation 声明 NVIDIA 驱动版本。<strong>不指定时默认使用 535 驱动</strong>。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/eklet-version: &#x27;nvidia-580-open&#x27;
+</code></pre></div>
+<p><strong>可选值</strong></p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>取值</strong></th>
+<th><strong>驱动版本</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>（不填）</td>
+<td><strong>535</strong></td>
+<td>默认版本</td>
+</tr>
+<tr>
+<td>nvidia-550-open</td>
+<td>550</td>
+<td>—</td>
+</tr>
+<tr>
+<td>nvidia-580-open</td>
+<td>580</td>
+<td>—</td>
+</tr>
+<tr>
+<td>nvidia-590-open</td>
+<td>590</td>
+<td>最新</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>选型建议</strong>：驱动版本需与镜像内 CUDA / 框架版本兼容（高版本驱动向下兼容低版本 CUDA）。若业务镜像依赖较新的 CUDA Runtime，需显式指定对应的高版本驱动；无特殊要求时使用默认 535 即可。</p>
+<p><strong>完整示例</strong></p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-app-with-driver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gpu-app-with-driver
+  template:
+    metadata:
+      labels:
+        app: gpu-app-with-driver
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+        eks.tke.cloud.tencent.com/eklet-version: &#x27;nvidia-590-open&#x27;   # 指定 590 驱动
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<h3 id="s-3-4">3.4 资源不足时自动升配</h3>
+<p>自动升配可能提高费用。具体 CPU 升配行为以部署的 EKlet 版本为准，参见<a href="https://cloud.tencent.com.cn/document/product/457/105499" referrerpolicy="no-referrer">超级节点组件版本说明</a>。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code># 资源不足时按 CPU 尝试一次升配
+eks.tke.cloud.tencent.com/spec-auto-upgrade: &#x27;true&#x27;
+</code></pre></div>
+</section><section class="reading-section"><h2 id="s-4">4. 各卡型接入方式</h2><nav class="reference-jumps" aria-label="按卡型查找"><strong>按卡型查找</strong><ul><li><a href="#s-4-6">卡型速查表</a></li><li><a href="#s-4-1">PRO5000</a></li><li><a href="#s-4-2">5090Dv2</a></li><li><a href="#s-4-3">RTX5880 Ada</a></li><li><a href="#s-4-4">P600</a></li><li><a href="#s-4-5">TG150</a></li></ul></nav><h3 id="s-4-6">GPU 卡型与资源名速查</h3>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>业务卡型（对外命名）</strong></th>
+<th><strong>gpu-type 取值</strong></th>
+<th><strong>资源名</strong></th>
+<th><strong>备注</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>5090Dv2</strong></td>
+<td><strong>5090d</strong></td>
+<td>nvidia.com/gpu</td>
+<td>⚠️ 填 5090d，底层对应 5090Dv2</td>
+</tr>
+<tr>
+<td>PRO5000（48G 标准）</td>
+<td>PRO5000*gc50</td>
+<td>nvidia.com/gpu</td>
+<td>多机型，必须带 *机型</td>
+</tr>
+<tr>
+<td>PRO5000（72G 大显存）</td>
+<td>PRO5000*gc50s</td>
+<td>nvidia.com/gpu</td>
+<td>多机型，必须带 *机型</td>
+</tr>
+<tr>
+<td>PRO5000（72G 高 CPU/内存比）</td>
+<td>PRO5000*gc50sg</td>
+<td>nvidia.com/gpu</td>
+<td>—</td>
+</tr>
+<tr>
+<td>RTX5880 ada</td>
+<td>5880ada</td>
+<td>nvidia.com/gpu</td>
+<td>—</td>
+</tr>
+<tr>
+<td>P600</td>
+<td>p600</td>
+<td>nvidia.com/gpu</td>
+<td>—</td>
+</tr>
+<tr>
+<td>TG150（天垓）</td>
+<td>tg150</td>
+<td>iluvatar.com/gpu</td>
+<td>国产芯片，资源名不同</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s-4-1">4.1 PRO5000（多机型）</h3>
+<p>PRO5000 有 3 个 CVM 机型，必须<strong>显式指定机型</strong>：</p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>机型</strong></th>
+<th><strong>annotation 值</strong></th>
+<th><strong>显存</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GC50（标准版）</td>
+<td>PRO5000*gc50</td>
+<td>48 GB</td>
+</tr>
+<tr>
+<td>GC50s（大显存版）</td>
+<td>PRO5000*gc50s</td>
+<td>72 GB</td>
+</tr>
+<tr>
+<td>GC50sg（高 CPU/内存比）</td>
+<td>PRO5000*gc50sg</td>
+<td>72 GB</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>示例 1：PRO5000 GC50 — 1 卡 / 32 vCPU / 96 GB</strong></p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pro5000-gc50-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pro5000-gc50-app
+  template:
+    metadata:
+      labels:
+        app: pro5000-gc50-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;PRO5000*gc50&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+        # 进阶（可选）：开启镜像缓存加速冷启动 + 指定磁盘大小
+        eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
+        eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<p><strong>示例 2：PRO5000 GC50sg — 1 卡 / 48 vCPU / 192 GB（高 CPU/内存比）</strong></p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pro5000-gc50sg-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pro5000-gc50sg-app
+  template:
+    metadata:
+      labels:
+        app: pro5000-gc50sg-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;PRO5000*gc50sg&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;48&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;192Gi&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<h3 id="s-4-2">4.2 5090Dv2</h3>
+<blockquote>
+<p><strong>注意</strong>：<strong>重要</strong>：annotation 中 gpu-type 填写 <strong>5090d</strong>（不是 5090dv2）。</p>
+</blockquote>
+<p>业务侧对外命名为 <strong>5090Dv2</strong>，但底层 GPU 型号标识仍为 <strong>5090d</strong>，平台会自动路由到 5090Dv2 的实际资源池与规格（规格来自 CVM GC59c 家族）。</p>
+<p>规格来自 CVM GC59c 家族（GC59c.{N}XLARGE{M}），共 6 档：1/2/4 卡系列 + 8 卡三档（256/384/768 vCPU）。</p>
+<p><strong>方式 A：annotation 精确声明（推荐）</strong></p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-5090dv2-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gpu-5090dv2-app
+  template:
+    metadata:
+      labels:
+        app: gpu-5090dv2-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;      # 注意：填 5090d，底层对应 5090Dv2
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+        # 进阶（可选）
+        eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
+        eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<p><strong>方式 B：仅声明 gpu-type，由 request/limit 推算规格</strong></p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-5090dv2-app-auto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gpu-5090dv2-app-auto
+  template:
+    metadata:
+      labels:
+        app: gpu-5090dv2-app-auto
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+        resources:
+          requests:
+            cpu: &quot;32&quot;
+            memory: &quot;96Gi&quot;
+          limits:
+            nvidia.com/gpu: &quot;1&quot;
+            cpu: &quot;32&quot;
+            memory: &quot;96Gi&quot;
+</code></pre></div>
+<p><strong>合法规格档位（6 档）</strong></p>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>GPU 卡数</strong></th>
+<th><strong>vCPU</strong></th>
+<th><strong>内存(GB)</strong></th>
+<th><strong>CVM 规格名</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>32</td>
+<td>96</td>
+<td>GC59c.8XLARGE96</td>
+</tr>
+<tr>
+<td>2</td>
+<td>64</td>
+<td>192</td>
+<td>GC59c.16XLARGE192</td>
+</tr>
+<tr>
+<td>4</td>
+<td>128</td>
+<td>384</td>
+<td>GC59c.32XLARGE384</td>
+</tr>
+<tr>
+<td>8</td>
+<td>256</td>
+<td>768</td>
+<td>GC59c.64XLARGE768</td>
+</tr>
+<tr>
+<td>8</td>
+<td>384</td>
+<td>1536</td>
+<td>GC59c.96XLARGE1536</td>
+</tr>
+<tr>
+<td>8</td>
+<td>768</td>
+<td>2304</td>
+<td>GC59c.192XLARGE2304</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s-4-3">4.3 RTX5880 ada</h3>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rtx5880-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rtx5880-app
+  template:
+    metadata:
+      labels:
+        app: rtx5880-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;5880ada&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<h3 id="s-4-4">4.4 P600</h3>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: p600-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: p600-app
+  template:
+    metadata:
+      labels:
+        app: p600-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;p600&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;48&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;192Gi&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+</code></pre></div>
+<h3 id="s-4-5">4.5 TG150（天垓 150，国产化）</h3>
+<p>天垓 150 使用<strong>专用资源名 iluvatar.com/gpu</strong>（非 nvidia.com/gpu）。若采用方式 B（request/limit 推算），务必用该资源名：</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tg150-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tg150-app
+  template:
+    metadata:
+      labels:
+        app: tg150-app
+      annotations:
+        eks.tke.cloud.tencent.com/gpu-type: &#x27;tg150&#x27;
+        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+        eks.tke.cloud.tencent.com/cpu: &#x27;48&#x27;
+        eks.tke.cloud.tencent.com/mem: &#x27;192Gi&#x27;
+    spec:
+      containers:
+      - name: main
+        image: &lt;your-image&gt;
+        resources:
+          limits:
+            iluvatar.com/gpu: &quot;1&quot;    # 注意：非 nvidia.com/gpu
+</code></pre></div>
+</section><section class="reading-section"><h2 id="s-5">5. 规格约束</h2>
+<ul>
+<li><strong>CPU / 内存 / GPU</strong> 三者必须<strong>匹配同一档位</strong>（不能自由拼合），否则调度失败</li>
+<li>先按 §4.6 核对卡型标识，再按目标地域和可用区的可购规格选择档位</li>
+<li>多卡场景：方式 A 使用 <code>eks.tke.cloud.tencent.com/gpu-count</code>；方式 B 按卡型使用 <code>nvidia.com/gpu</code> 或 <code>iluvatar.com/gpu</code>，卡数以对应可用档位为准。</li>
+<li>内存单位<strong>必须为 Gi</strong>（不可用 G）</li>
+</ul>
+</section><section class="reading-section"><h2 id="s-6">6. 预付费（包年包月）购买说明</h2>
+<p>超级节点 GPU 有按量计费和包年包月（精确规格包月）两种模式。按量 Pod 按实际使用计费；需要包年包月时，按以下流程购买。</p>
+<h3 id="s-6-1">6.1 购买流程</h3>
+<div class="code-panel"><div class="code-bar"><span>参考</span></div><pre tabindex="0" aria-label="参考"><code>资源预留成功 → 创建超级节点（精确规格包月）→ 选择卡型与规格 → 完成包月购买 → Pod 调度即按包月计费
+</code></pre></div>
+<ol>
+<li><strong>确认资源预留已完成</strong>：包月资源须在资源预留成功后购买，预留需覆盖目标地域、可用区、卡型、规格与数量（见 §1 前置条件）</li>
+<li><strong>创建超级节点</strong>：在集群的节点管理中新建超级节点，计费模式选择<strong>包年包月 → 精确规格包月</strong></li>
+<li><strong>选择 GPU 资源</strong>：按预留结果选择对应的<strong>卡型</strong>和<strong>规格</strong>（GPU 卡数 / vCPU / 内存需为该卡型的合法档位，见 §4），以及购买数量</li>
+<li><strong>完成包月购买</strong>：确认购买时长与自动续费设置后下单</li>
+<li><strong>部署 GPU Pod</strong>：Pod 的 gpu-type 与规格声明需与所购包月资源一致，调度到该超级节点后即按包月计费</li>
+</ol>
+<blockquote>
+<p><strong>注意</strong>：Pod 声明的卡型、规格必须与精确规格包月资源<strong>完全匹配</strong>，否则无法使用包月资源，会按按量计费或调度失败。例如购买了 5090Dv2 1 卡 / 32 vCPU / 96 GiB 的包月资源，Pod 需声明：</p>
+</blockquote>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
+eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
+eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
+eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+</code></pre></div>
+<h3 id="s-6-2">6.2 按量 Pod 匹配包月资源</h3>
+<blockquote>
+<p><strong>待确认 · 切换口径</strong>：原稿描述规格一致时可自动匹配。生效时刻、存量 Pod 是否无中断及失败回退须在目标环境确认，不据此承诺。</p>
+</blockquote>
+<p>如需为存量按量 GPU Pod 匹配包月资源，先核对以下条件：</p>
+<ol>
+<li>在 Pod 所在的超级节点上<strong>调整资源配置</strong>，新增与现有 Pod 卡型、规格一致的<strong>精确规格包月资源</strong></li>
+<li>购买完成后，以资源匹配状态和实际账单确认计费归属</li>
+</ol>
+<div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
+<thead>
+<tr>
+<th><strong>维度</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是否需要重建 Pod</td>
+<td>待目标环境确认</td>
+</tr>
+<tr>
+<td>业务是否中断</td>
+<td>待目标环境确认</td>
+</tr>
+<tr>
+<td>切换方式</td>
+<td>新增精确规格包月资源后核对是否匹配</td>
+</tr>
+<tr>
+<td>匹配条件</td>
+<td>包月资源的卡型、规格需与现有 Pod 一致</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>适用场景</strong>：先以按量计费快速验证业务，确认长期稳定运行后，再在原超级节点上补购包月资源以降低成本。</p>
+</section><section class="reading-section"><h2 id="s-7">7. 常见问题</h2>
+<h3 id="q0">Q0: Pod 一直 Pending，事件显示无可用资源 / 无匹配节点</h3>
+<p><strong>原因</strong>：前置条件未满足，最常见的是<strong>卡型白名单未开通</strong>或<strong>资源预留未完成</strong>。</p>
+<p><strong>排查顺序</strong>：</p>
+<ol>
+<li>集群内是否存在超级节点：kubectl get nodes -o wide | grep -i eklet</li>
+<li>目标卡型是否已在<strong>当前地域 + 可用区</strong>开白（白名单按地域/可用区粒度生效）</li>
+<li>前置资源预留是否已完成且覆盖本次申请的规格与数量
+<strong>修复</strong>：联系对接的产品/架构师确认白名单与资源预留状态，详见 §1 前置条件。</li>
+</ol>
+<h3 id="q1">Q1: Pod 一直 Pending，事件显示 no matching gpu spec</h3>
+<p><strong>原因</strong>：声明的 CPU / 内存 / GPU 组合不匹配任何合法档位。</p>
+<p><strong>排查</strong>：对照当前可购的 Pod 规格核对 (GPU 卡数, vCPU, 内存 GB) 是否为该卡型的合法组合；5090Dv2 见本文档 <a href="#s-4-2">§4.2</a> 的 6 档表。</p>
+<h3 id="q2">Q2: 5090Dv2 填 gpu-type: '5090dv2' 调度失败</h3>
+<p><strong>原因</strong>：gpu-type 不接受业务侧对外命名 5090dv2，底层 GPU 型号标识为 <strong>5090d</strong>。</p>
+<p><strong>修复</strong>：改为 eks.tke.cloud.tencent.com/gpu-type: '5090d'，平台会自动路由到 5090Dv2 资源池。</p>
+<h3 id="q3">Q3: 指定 PRO5000 但不加 *机型，Pod 调度失败</h3>
+<p><strong>原因</strong>：PRO5000 是多机型逻辑卡型，必须显式指定 PRO5000<em>gc50 / PRO5000</em>gc50s / PRO5000*gc50sg。</p>
+<p><strong>修复</strong>：把 annotation 改成完整的 PRO5000*&lt;机型&gt;。</p>
+<h3 id="q4">Q4: TG150 使用 nvidia.com/gpu 导致调度失败</h3>
+<p><strong>原因</strong>：天垓 150 是国产芯片，Kubernetes device plugin 注册的资源名为 iluvatar.com/gpu。</p>
+<p><strong>修复</strong>：把 resources.limits.nvidia.com/gpu 改为 resources.limits.iluvatar.com/gpu。</p>
+<h3 id="q5">Q5: GPU 镜像拉取太慢，Pod 启动耗时数分钟</h3>
+<p><strong>原因</strong>：GPU 镜像通常几十 GB，未开启镜像缓存时每次都需完整下载。</p>
+<p><strong>修复</strong>：开启镜像缓存，并按镜像体积调大磁盘（见 <a href="#s-3-1">§3.1</a> / <a href="#s-3-2">§3.2</a>）：</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
+eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
+</code></pre></div>
+<p>若首次创建未命中缓存，仍需完整拉取镜像；可预先创建缓存并使用 <code>imc-</code> ID 指定，实际是否命中取决于缓存与镜像、环境是否匹配。</p>
+<h3 id="q6">Q6: 内存写成 96G 报错</h3>
+<p><strong>原因</strong>：超级节点 eks.tke.cloud.tencent.com/mem 只接受 Gi 单位。</p>
+<p><strong>修复</strong>：改为 '96Gi'。</p>
+<h3 id="q7">Q7：Pod 磁盘空间不足</h3>
+<p>先核对镜像、模型和运行时写盘量，再用 <code>disk.size</code> 声明所需容量。免费额度与旧注解兼容规则见 <a href="#s-3-2">§3.2</a>。</p>
+<h3 id="q8">Q8: 容器内 CUDA 报驱动版本过低 / 框架无法初始化</h3>
+<p><strong>原因</strong>：未指定驱动版本时默认使用 <strong>535</strong> 驱动，若镜像内 CUDA Runtime 版本较新，可能不被 535 支持。</p>
+<p><strong>修复</strong>：显式指定更高版本驱动（以目标环境实际支持的值为准）：</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/eklet-version: &#x27;nvidia-590-open&#x27;
+</code></pre></div>
+<h3 id="q9">Q9：存量 GPU Pod 匹配包月资源</h3>
+<p>先确认卡型与规格匹配，再核对计费切换和业务影响。见 <a href="#s-6-2">§6.2</a>。</p>
+</section><nav class="reading-next" aria-label="继续阅读"><a href="../hygon-dcu-guide/"><span>同产品继续阅读</span><strong>TKE 集群海光机器操作手册 →</strong></a><a href="#guide-top">返回顶部 ↑</a></nav></article>
+</div></div><span class="sr-only" aria-live="polite" data-copy-status></span><script>
+const status = document.querySelector("[data-copy-status]");
+if (navigator.clipboard) {
+  document.querySelectorAll("[data-copy]").forEach(button => {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const code = button.closest(".code-panel").querySelector("code");
+      try { await navigator.clipboard.writeText(code.textContent); status.textContent = "已复制代码"; }
+      catch { status.textContent = "未能复制，请手动选取代码"; }
+      const label = status.textContent;
+      button.textContent = label;
+      window.clearTimeout(button.resetTimer);
+      button.resetTimer = window.setTimeout(() => { button.textContent = "复制代码"; }, 1600);
+    });
+  });
+}
+const contents = document.querySelector(".reading-toc details");
+const desktop = window.matchMedia("(min-width: 861px)");
+const syncContents = () => { if (contents) contents.open = desktop.matches; };
+syncContents();
+desktop.addEventListener("change", syncContents);
+contents?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+  if (!desktop.matches) contents.open = false;
+}));
+const reveal = () => {
+  const target = document.getElementById(location.hash.slice(1));
+  const disclosure = target?.closest("details");
+  if (disclosure && !disclosure.open) { disclosure.open = true; target.scrollIntoView(); }
+};
+window.addEventListener("hashchange", reveal);
+reveal();
+</script>
+  </main>
+  <footer class="foot"><div class="wrap"><strong>腾讯云产品选型文档</strong><span>选型参考 · 产品能力与价格以官方文档和正式报价为准</span></div></footer>
+</body>
+</html>

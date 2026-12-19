@@ -5,8 +5,8 @@
       "code": "TKE",
       "name": "容器服务",
       "category": "容器与 Kubernetes",
-      "summary": "面向 Kubernetes 场景的产品选型与成本评估。",
-      "intro": "从计算资源选型入手，了解不同节点模式的能力边界、成本结构和验证方法。",
+      "summary": "面向 Kubernetes 场景的节点选型、成本评估与 GPU 接入。",
+      "intro": "查阅原生节点选型、超级节点 GPU 接入和海光 DCU 操作指南。",
       "documents": [
         {
           "slug": "native-node-guide",
@@ -14,6 +14,20 @@
           "title": "TKE 原生节点选型指南",
           "summary": "拆解增值服务费与节点模式，按业务场景对比友商方案，用实际释放的计费用量估算回本。",
           "topics": ["计费与折扣", "友商对比", "回本测算"]
+        },
+        {
+          "slug": "super-node-gpu-guide",
+          "type": "技术指南",
+          "title": "TKE 超级节点 GPU 接入指南",
+          "summary": "查阅 GPU Pod 的前置条件、规格声明、卡型匹配和常见问题。",
+          "topics": ["超级节点", "GPU Pod"]
+        },
+        {
+          "slug": "hygon-dcu-guide",
+          "type": "技术指南",
+          "title": "TKE 集群海光机器操作手册",
+          "summary": "查阅节点纳管、驱动检查、DCU 组件部署和整卡验证。",
+          "topics": ["海光", "DCU"]
         }
       ]
     },
@@ -22,8 +36,23 @@
       "name": "Agent Runtime",
       "category": "Agent 基础设施",
       "summary": "面向 AI Agent 的运行与治理，聚焦沙箱运行、网络访问与凭证管理。",
-      "intro": "聚焦 Agent 的运行环境、沙箱隔离、网络访问与凭证管理。",
-      "empty_state": "暂无公开指南。"
+      "intro": "站内查阅沙箱出口网络策略与凭证注入：包含配置示例、字段参考和使用边界。",
+      "documents": [
+        {
+          "slug": "sandbox-network-policy",
+          "type": "技术指南",
+          "title": "NetworkPolicy：沙箱出口网络策略",
+          "summary": "查阅规则匹配、出站控制、Webhook 与字段参考。",
+          "topics": ["出口策略", "CEL", "Webhook"]
+        },
+        {
+          "slug": "credential-injection",
+          "type": "技术指南",
+          "title": "凭证注入（Credential Injection）",
+          "summary": "查阅凭证托管、出站请求头注入、实例覆盖及使用限制。",
+          "topics": ["凭证托管", "请求变换"]
+        }
+      ]
     }
   ],
   "featured": "tke/native-node-guide"
