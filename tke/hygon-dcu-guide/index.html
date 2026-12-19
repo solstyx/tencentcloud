@@ -72,7 +72,7 @@
 </ul>
 <h3 id="s-2-2">2.2 检查驱动</h3>
 <p>节点就绪后，用以下命令核对驱动模块是否加载。模块名称和依赖可能因驱动版本而异。</p>
-<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>lsmod | grep -E &quot;hydcu|hycu&quot;
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>lsmod <span class="sy-punct">|</span> grep -E <span class="sy-str">&quot;hydcu|hycu&quot;</span>
 </code></pre></div>
 <div class="code-panel"><div class="code-bar"><span>终端记录</span></div><pre tabindex="0" aria-label="终端记录"><code>$ lsmod |grep -E &quot;hydcu|hycu&quot;
 结果如下：表示正常安装
@@ -109,19 +109,19 @@
 <h3 id="s-3-2">3.2 Pod 整卡验证</h3>
 <p>以下 Bash 示例通过 heredoc 提交 Pod YAML。请先确认节点可用卡数和镜像访问权限，再按环境调整示例。</p>
 <div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>kubectl apply -f - &lt;&lt;EOF
-apiVersion: v1
-kind: Pod
-metadata:
-  name: dcu-pytorch-demo-taco
-spec:
-  containers:
-    - name: dcu-pytorch-demo
-      image: ccr.ccs.tencentyun.com/taco/taco-train:dtk25.04.4-torch2.5.1-py3.10-hccpd1-v1.0
-      command: [&quot;/bin/bash&quot;, &quot;-c&quot;, &quot;--&quot;]
-      args: [&quot;sleep infinity &amp; wait&quot;]
-      resources:
-        limits:
-          hygon.com/dcu: 3
+<span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Pod</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">dcu-pytorch-demo-taco</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">containers</span><span class="sy-punct">:</span>
+    <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">dcu-pytorch-demo</span>
+      <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">ccr.ccs.tencentyun.com/taco/taco-train:dtk25.04.4-torch2.5.1-py3.10-hccpd1-v1.0</span>
+      <span class="sy-key">command</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">/bin/bash</span><span class="sy-str">&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;</span><span class="sy-str">-c</span><span class="sy-str">&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;</span><span class="sy-str">--</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span>
+      <span class="sy-key">args</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">sleep</span> <span class="sy-str">infinity</span> <span class="sy-str">&amp;</span> <span class="sy-str">wait</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span>
+      <span class="sy-key">resources</span><span class="sy-punct">:</span>
+        <span class="sy-key">limits</span><span class="sy-punct">:</span>
+          <span class="sy-key">hygon.com/dcu</span><span class="sy-punct">:</span> <span class="sy-num">3</span>
 EOF
 </code></pre></div>
 <div class="code-panel"><div class="code-bar"><span>终端记录</span></div><pre tabindex="0" aria-label="终端记录"><code>$ kubectl exec -it dcu-pytorch-demo-taco bash
@@ -158,26 +158,26 @@ $ hy-smi --showtopo # 查看DCU互联状态
 <ul>
 <li>vDCU动态切分模式部署</li>
 </ul>
-<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code># 此项为固定标签,部署动态切分设备插件时需要查询此标签
-kubectl label nodes &lt;node-name&gt; dcu=on
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code><span class="sy-comment"># 此项为固定标签,部署动态切分设备插件时需要查询此标签
+</span>kubectl label nodes &lt;node-name&gt; <span class="sy-name">dcu</span><span class="sy-punct">=</span>on
 
-helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set mode=vdcu
+helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set <span class="sy-name">mode</span><span class="sy-punct">=</span>vdcu
 </code></pre></div>
 <ul>
 <li>模式切换</li>
 </ul>
-<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code># 从整卡切换到 vDCU
-helm uninstall dcu-gpu
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code><span class="sy-comment"># 从整卡切换到 vDCU
+</span>helm uninstall dcu-gpu
 
-# 此项为固定标签,部署动态切分设备插件时需要查询此标签
-kubectl label nodes &lt;node-name&gt; dcu=on
+<span class="sy-comment"># 此项为固定标签,部署动态切分设备插件时需要查询此标签
+</span>kubectl label nodes &lt;node-name&gt; <span class="sy-name">dcu</span><span class="sy-punct">=</span>on
 
-helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set mode=vdcu
+helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set <span class="sy-name">mode</span><span class="sy-punct">=</span>vdcu
 
-# 从 vDCU 切换到整卡
-helm uninstall dcu-gpu
+<span class="sy-comment"># 从 vDCU 切换到整卡
+</span>helm uninstall dcu-gpu
 
-helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set mode=full
+helm install dcu-gpu https://tkeimages-1251707795.cos.ap-guangzhou.myqcloud.com/dcu-gpu-1.0.0.tgz --set <span class="sy-name">mode</span><span class="sy-punct">=</span>full
 </code></pre></div>
 </details></section><nav class="reading-next" aria-label="继续阅读"><a href="../super-node-gpu-guide/"><span>同产品继续阅读</span><strong>TKE 超级节点 GPU 接入指南 →</strong></a><a href="#guide-top">返回顶部 ↑</a></nav></article>
 </div></div><span class="sr-only" aria-live="polite" data-copy-status></span><script>

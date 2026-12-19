@@ -33,27 +33,27 @@
 <h3 id="s-2-sub-1">步骤 1：创建 CredentialProvider</h3>
 <p>创建一个 SecretMultiUser 类型的 Provider，用于按用户维度托管凭证：</p>
 <p><strong>CreateCredentialProvider</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;Name&quot;: &quot;my-api-secret&quot;,
-  &quot;Type&quot;: &quot;SecretMultiUser&quot;,
-  &quot;Tags&quot;: [{&quot;Key&quot;: &quot;purpose&quot;, &quot;Value&quot;: &quot;api-auth&quot;}]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;my-api-secret&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Type&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;SecretMultiUser&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Tags&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[{</span><span class="sy-key">&quot;Key&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;purpose&quot;</span><span class="sy-punct">,</span> <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;api-auth&quot;</span><span class="sy-punct">}]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p><strong>返回</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;ProviderId&quot;: &quot;agc-xxxx-001&quot;
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;ProviderId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agc-xxxx-001&quot;</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <h3 id="s-2-sub-2">步骤 2：写入 ManagedSecret</h3>
 <p>为具体用户写入需要注入的凭证：</p>
 <p><strong>SetManagedSecret</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;CredentialProviderId&quot;: &quot;agc-xxxx-001&quot;,
-  &quot;UserId&quot;: &quot;u_12345&quot;,
-  &quot;Scope&quot;: &quot;default&quot;,
-  &quot;Secret&quot;: &quot;&lt;需要注入的凭证值，如 API Token&gt;&quot;,
-  &quot;OverwriteAllowed&quot;: false
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;CredentialProviderId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agc-xxxx-001&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;UserId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;u_12345&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Scope&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;default&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Secret&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;&lt;需要注入的凭证值，如 API Token&gt;&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;OverwriteAllowed&quot;</span><span class="sy-punct">:</span> <span class="sy-keyword">false</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>SecretMultiUser 按 UserId + Scope 隔离存储。同一个 Provider 可以托管多个用户的凭证，每个用户通过不同的 UserId 区分。</p>
 <h3 id="s-2-sub-3">步骤 3：创建沙箱工具，配置 NetworkPolicy</h3>
@@ -62,61 +62,61 @@
 <li><strong>CredentialProviders</strong>：凭证从哪获取（引用 步骤 1 的 ProviderId）</li>
 <li><strong>Rules + Transform</strong>：哪些请求需要注入、注入什么</li>
 </ul>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;ToolName&quot;: &quot;my-agent&quot;,
-  &quot;ToolType&quot;: &quot;custom&quot;,
-  &quot;NetworkPolicy&quot;: {
-    &quot;DefaultDecision&quot;: &quot;deny&quot;,
-    &quot;CredentialProviders&quot;: [
-      {
-        &quot;Type&quot;: &quot;agentruntime&quot;,
-        &quot;Name&quot;: &quot;managed_secret&quot;,
-        &quot;ProviderConfig&quot;: {
-          &quot;ProviderId&quot;: &quot;agc-xxxx-001&quot;,
-          &quot;SecretMultiUserParameter&quot;: {
-            &quot;UserId&quot;: &quot;${metadata.user_id}&quot;,
-            &quot;Scope&quot;: &quot;${metadata.scope}&quot;
-          }
-        }
-      }
-    ],
-    &quot;Rules&quot;: [
-      {
-        &quot;Name&quot;: &quot;inject-api-auth&quot;,
-        &quot;Resources&quot;: [
-          {
-            &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-            &quot;Ports&quot;: [&quot;443&quot;]
-          }
-        ],
-        &quot;Decision&quot;: &quot;allow&quot;,
-        &quot;Transform&quot;: {
-          &quot;TransformConfigurations&quot;: [
-            {
-              &quot;TransformType&quot;: &quot;Header&quot;,
-              &quot;HeaderTransformConfigurations&quot;: [
-                {
-                  &quot;Operation&quot;: &quot;Remove&quot;,
-                  &quot;Header&quot;: &quot;Authorization&quot;
-                },
-                {
-                  &quot;Operation&quot;: &quot;Set&quot;,
-                  &quot;Header&quot;: &quot;Authorization&quot;,
-                  &quot;ValueExpression&quot;: &quot;\&quot;Bearer \&quot; + credential.managed_secret&quot;
-                }
-              ]
-            }
-          ]
-        }
-      },
-      {
-        &quot;Name&quot;: &quot;deny-all-other&quot;,
-        &quot;Resources&quot;: [{&quot;Hosts&quot;: [&quot;*&quot;]}],
-        &quot;Decision&quot;: &quot;deny&quot;
-      }
-    ]
-  }
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;ToolName&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;my-agent&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;ToolType&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;custom&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;NetworkPolicy&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;CredentialProviders&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+      <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;Type&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agentruntime&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;managed_secret&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;ProviderConfig&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;ProviderId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agc-xxxx-001&quot;</span><span class="sy-punct">,</span>
+          <span class="sy-key">&quot;SecretMultiUserParameter&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;UserId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${metadata.user_id}&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;Scope&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${metadata.scope}&quot;</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">],</span>
+    <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+      <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;inject-api-auth&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+          <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+            <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">]</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">],</span>
+        <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Transform&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;TransformConfigurations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+            <span class="sy-punct">{</span>
+              <span class="sy-key">&quot;TransformType&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Header&quot;</span><span class="sy-punct">,</span>
+              <span class="sy-key">&quot;HeaderTransformConfigurations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+                <span class="sy-punct">{</span>
+                  <span class="sy-key">&quot;Operation&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Remove&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;Header&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Authorization&quot;</span>
+                <span class="sy-punct">},</span>
+                <span class="sy-punct">{</span>
+                  <span class="sy-key">&quot;Operation&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Set&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;Header&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Authorization&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;ValueExpression&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;\&quot;Bearer \&quot; + credential.managed_secret&quot;</span>
+                <span class="sy-punct">}</span>
+              <span class="sy-punct">]</span>
+            <span class="sy-punct">}</span>
+          <span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">},</span>
+      <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny-all-other&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[{</span><span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;*&quot;</span><span class="sy-punct">]}],</span>
+        <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">]</span>
+  <span class="sy-punct">}</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p><strong>配置含义</strong>：</p>
 <ul>
@@ -127,24 +127,24 @@
 </ul>
 <h3 id="s-2-sub-4">步骤 4：创建沙箱实例</h3>
 <p><strong>StartSandboxInstance</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;ToolId&quot;: &quot;tool-my-agent&quot;,
-  &quot;Timeout&quot;: &quot;30m&quot;,
-  &quot;Metadata&quot;: [
-    {&quot;Name&quot;: &quot;user_id&quot;, &quot;Value&quot;: &quot;u_12345&quot;},
-    {&quot;Name&quot;: &quot;scope&quot;, &quot;Value&quot;: &quot;default&quot;}
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;ToolId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;tool-my-agent&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Timeout&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;30m&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Metadata&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span><span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;user_id&quot;</span><span class="sy-punct">,</span> <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;u_12345&quot;</span><span class="sy-punct">},</span>
+    <span class="sy-punct">{</span><span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;scope&quot;</span><span class="sy-punct">,</span> <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;default&quot;</span><span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>Metadata 中的 user_id 和 scope 渲染到 SecretMultiUserParameter 的模板中，选择 步骤 2 写入的 Secret。不同实例传入不同 user_id 即可使用不同用户的凭证。Metadata 格式为 Name/Value 数组。</p>
 <h3 id="s-2-sub-5">步骤 5：发起业务请求</h3>
-<div class="code-panel"><div class="code-bar"><span>Python</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Python"><code>import requests
+<div class="code-panel"><div class="code-bar"><span>Python</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Python"><code><span class="sy-keyword">import</span> requests
 
-# Agent 不需要知道凭证的存在
-response = requests.get(&quot;https://api.example.com/v1/data&quot;)
-# 实际发出的请求:
-#   GET https://api.example.com/v1/data
-#   Authorization: Bearer &lt;Secret值&gt;   ← 平台自动注入
+<span class="sy-comment"># Agent 不需要知道凭证的存在</span>
+response <span class="sy-punct">=</span> requests<span class="sy-punct">.</span>get<span class="sy-punct">(</span><span class="sy-str">&quot;</span><span class="sy-str">https://api.example.com/v1/data</span><span class="sy-str">&quot;</span><span class="sy-punct">)</span>
+<span class="sy-comment"># 实际发出的请求:</span>
+<span class="sy-comment">#   GET https://api.example.com/v1/data</span>
+<span class="sy-comment">#   Authorization: Bearer &lt;Secret值&gt;   ← 平台自动注入</span>
 </code></pre></div>
 <h3 id="s-2-sub-6">全链路数据流</h3>
 <div class="code-panel"><div class="code-bar"><span>参考</span></div><pre tabindex="0" aria-label="参考"><code>Agent 发起请求（无凭证）

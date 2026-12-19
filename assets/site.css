@@ -166,6 +166,14 @@ section[id] { scroll-margin-top: 20px; }
 .code-bar button:hover { border-color: var(--blue); }
 .reading-content pre { max-width: 100%; overflow-x: auto; margin: 0; padding: 12px; tab-size: 2; box-sizing: border-box; }
 .reading-content code { font: .86em/1.6 var(--mono); }
+/* Static syntax colors for the light code panel. */
+.reading-content pre .sy-key { color: var(--blue); }
+.reading-content pre .sy-str { color: var(--teal); }
+.reading-content pre .sy-num { color: #93400c; }
+.reading-content pre .sy-keyword { color: #6b3394; }
+.reading-content pre .sy-name { color: #265584; }
+.reading-content pre .sy-comment { color: var(--muted); }
+.reading-content pre .sy-punct { color: #52637c; }
 .reading-content :not(pre) > code { border-radius: 4px; padding: .1em .24em; background: var(--raised); overflow-wrap: anywhere; }
 .table-scroll { max-width: 100%; margin-block: 14px 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
 .reading-content table { width: 100%; border-collapse: collapse; font-size: .89rem; line-height: 1.55; }

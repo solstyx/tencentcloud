@@ -55,11 +55,11 @@
 </tbody>
 </table></div>
 <p><strong>核对清单</strong></p>
-<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code># 1. 确认集群内存在超级节点（标签含 eks / eklet）
-kubectl get nodes -L node.kubernetes.io/instance-type
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code><span class="sy-comment"># 1. 确认集群内存在超级节点（标签含 eks / eklet）
+</span>kubectl get nodes -L node.kubernetes.io/instance-type
 
-# 2. 确认超级节点就绪
-kubectl get nodes -o wide | grep -i eklet
+<span class="sy-comment"># 2. 确认超级节点就绪
+</span>kubectl get nodes -o wide <span class="sy-punct">|</span> grep -i eklet
 </code></pre></div>
 <blockquote>
 <p><strong>注意</strong>：<strong>白名单与资源预留是按「地域 + 可用区 + 卡型」粒度生效的</strong>。同一客户在 A 可用区已开白，不代表 B 可用区可用。跨地域扩容需重新确认。</p>
@@ -68,26 +68,26 @@ kubectl get nodes -o wide | grep -i eklet
 <p>通过 Pod annotation 声明 GPU 型号 + 资源规格。超级节点支持 <strong>两种规格声明方式</strong>，可任选其一。</p>
 <h3 id="s-2-sub-1">annotation 放置位置（重要）</h3>
 <p>本文所有注解均为 <strong>Pod 级别注解</strong>。实际业务通常使用 Deployment / StatefulSet 等工作负载而非裸 Pod，此时注解必须写在 <strong>.spec.template.metadata.annotations</strong> 字段下：</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: my-gpu-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: my-gpu-app
-  template:
-    metadata:
-      labels:
-        app: my-gpu-app
-      annotations:
-        # ✅ Pod 注解写在 .spec.template.metadata.annotations
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-comment"># ✅ Pod 注解写在 .spec.template.metadata.annotations</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
 <thead>
@@ -117,59 +117,59 @@ spec:
 <p>下文代码片段中只列出单行 annotation 的，均指放在 .spec.template.metadata.annotations 下。</p>
 <h3 id="s-2-1">2.1 方式 A：用注解精确声明规格</h3>
 <p>用 4 个 annotation 完整锁定 GPU 型号、卡数、CPU、内存，系统直接按此匹配底层机型规格：</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: my-gpu-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: my-gpu-app
-  template:
-    metadata:
-      labels:
-        app: my-gpu-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;    # GPU 型号，见 §4.6 取值速查表
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;       # GPU 卡数
-        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;            # vCPU 核数
-        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;          # 内存，必须以 Gi 为单位（不可用 G）
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>    <span class="sy-comment"># GPU 型号，见 §4.6 取值速查表</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>       <span class="sy-comment"># GPU 卡数</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>            <span class="sy-comment"># vCPU 核数</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>          <span class="sy-comment"># 内存，必须以 Gi 为单位（不可用 G）</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <h3 id="s-2-2">2.2 方式 B：声明卡型，由容器资源推算规格</h3>
 <p>只填 gpu-type，系统会根据容器 resources.requests / resources.limits 中的 CPU、内存用量，<strong>自动计算出合适规格的 GPU Pod</strong>：</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: my-gpu-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: my-gpu-app
-  template:
-    metadata:
-      labels:
-        app: my-gpu-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
-        resources:
-          requests:
-            cpu: &quot;32&quot;
-            memory: &quot;96Gi&quot;
-          limits:
-            nvidia.com/gpu: &quot;1&quot;      # NVIDIA 系列
-            # iluvatar.com/gpu: &quot;1&quot;  # 天垓 TG150 专用（非 nvidia.com/gpu）
-            cpu: &quot;32&quot;
-            memory: &quot;96Gi&quot;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">my-gpu-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
+        <span class="sy-key">resources</span><span class="sy-punct">:</span>
+          <span class="sy-key">requests</span><span class="sy-punct">:</span>
+            <span class="sy-key">cpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">32</span><span class="sy-str">&quot;</span>
+            <span class="sy-key">memory</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">96Gi</span><span class="sy-str">&quot;</span>
+          <span class="sy-key">limits</span><span class="sy-punct">:</span>
+            <span class="sy-key">nvidia.com/gpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">1</span><span class="sy-str">&quot;</span>      <span class="sy-comment"># NVIDIA 系列</span>
+            <span class="sy-comment"># iluvatar.com/gpu: &quot;1&quot;  # 天垓 TG150 专用（非 nvidia.com/gpu）</span>
+            <span class="sy-key">cpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">32</span><span class="sy-str">&quot;</span>
+            <span class="sy-key">memory</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">96Gi</span><span class="sy-str">&quot;</span>
 </code></pre></div>
 <p><strong>两种方式对比</strong></p>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -234,14 +234,14 @@ spec:
 <li>配合 eks.tke.cloud.tencent.com/spec-auto-upgrade: 'true' 可在资源不足时按 CPU 尝试一次升配，成功后按实际规格计费
 <strong>多型号容灾示例</strong>（优先 5090Dv2，不足时降级 RTX5880）：</li>
 </ol>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>spec:
-  template:
-    metadata:
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d,5880ada&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d,5880ada</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 </section><section class="reading-section"><h2 id="s-3">3. 进阶特性</h2>
 <p>以下 annotation 均加在 Pod 级别，与 GPU 类型声明并列。</p>
@@ -249,11 +249,11 @@ spec:
 <p>GPU 镜像通常几十 GB，首次拉取耗时显著。镜像缓存有两种使用方式：</p>
 <p><strong>方式一：自动镜像缓存（推荐）</strong></p>
 <p>填 auto，平台自动为 Pod 匹配或创建镜像快照。已有符合条件的缓存时，首次创建也可命中；未命中时，本次正常拉取镜像，之后生成快照供后续符合条件的 Pod 使用。适合绝大多数场景，无需手动管理缓存资源。</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/use-image-cache</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">auto</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 <p><strong>方式二：指定已有镜像缓存实例</strong></p>
 <p>由用户提前在控制台或通过 CRD 手动创建镜像缓存实例，并在 annotation 中绑定实例 ID。匹配已有缓存时，Pod 首次创建也可提速，适合对冷启动时间有极致追求的场景，但需要自行管理缓存实例的生命周期。</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/use-image-cache: &#x27;imc-xxxxxxxx&#x27;   # 替换为实际缓存实例 ID
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/use-image-cache</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">imc-xxxxxxxx</span><span class="sy-str">&#x27;</span>   <span class="sy-comment"># 替换为实际缓存实例 ID</span>
 </code></pre></div>
 <p><strong>两种方式对比</strong></p>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -290,7 +290,7 @@ spec:
 <p><strong>推荐</strong>：默认使用<strong>自动镜像缓存</strong>（auto）；仅当业务对 <strong>Pod 首次创建速度</strong>也有极致要求时，再选择自行创建并指定镜像缓存实例。</p>
 <h3 id="s-3-2">3.2 Pod 磁盘配置</h3>
 <p>超级节点 Pod 默认提供 <strong>20 GiB 免费高性能云盘</strong>。磁盘容量由 <code>pod-resource</code> 的 <code>disk.size</code> 声明，超出免费额度的部分，按所选磁盘类型的按量价格计费。估算容量时同时考虑容器镜像、模型权重和写盘量。</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/pod-resource</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">{&quot;disk&quot;:</span> <span class="sy-str">{&quot;size&quot;:</span> <span class="sy-str">200}}</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 <p>未显式声明 <code>pod-resource</code> 时，旧的 <code>root-cbs-size</code> 和 <code>image-cache-disk-size</code> 仍可兼容：两项都声明时容量取两者之和，只声明一项时取该项。新工作负载统一使用 <code>pod-resource</code>。参见<a href="https://cloud.tencent.cn/document/product/302/44173" referrerpolicy="no-referrer">超级节点 Annotation 说明</a>。</p>
 <h3 id="s-3-3">3.3 GPU 驱动版本</h3>
@@ -298,7 +298,7 @@ spec:
 <p><strong>待确认 · 驱动取值</strong>：示例按本文取值表统一格式。默认驱动及各地域、卡型可用取值须向产品确认。</p>
 </blockquote>
 <p>通过 eklet-version annotation 声明 NVIDIA 驱动版本。<strong>不指定时默认使用 535 驱动</strong>。</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/eklet-version: &#x27;nvidia-580-open&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/eklet-version</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">nvidia-580-open</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 <p><strong>可选值</strong></p>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -334,34 +334,34 @@ spec:
 </table></div>
 <p><strong>选型建议</strong>：驱动版本需与镜像内 CUDA / 框架版本兼容（高版本驱动向下兼容低版本 CUDA）。若业务镜像依赖较新的 CUDA Runtime，需显式指定对应的高版本驱动；无特殊要求时使用默认 535 即可。</p>
 <p><strong>完整示例</strong></p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: gpu-app-with-driver
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: gpu-app-with-driver
-  template:
-    metadata:
-      labels:
-        app: gpu-app-with-driver
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
-        eks.tke.cloud.tencent.com/eklet-version: &#x27;nvidia-590-open&#x27;   # 指定 590 驱动
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">gpu-app-with-driver</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">gpu-app-with-driver</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">gpu-app-with-driver</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/eklet-version</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">nvidia-590-open</span><span class="sy-str">&#x27;</span>   <span class="sy-comment"># 指定 590 驱动</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <h3 id="s-3-4">3.4 资源不足时自动升配</h3>
 <p>自动升配可能提高费用。具体 CPU 升配行为以部署的 EKlet 版本为准，参见<a href="https://cloud.tencent.com.cn/document/product/457/105499" referrerpolicy="no-referrer">超级节点组件版本说明</a>。</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code># 资源不足时按 CPU 尝试一次升配
-eks.tke.cloud.tencent.com/spec-auto-upgrade: &#x27;true&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-comment"># 资源不足时按 CPU 尝试一次升配</span>
+<span class="sy-key">eks.tke.cloud.tencent.com/spec-auto-upgrade</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">true</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 </section><section class="reading-section"><h2 id="s-4">4. 各卡型接入方式</h2><nav class="reference-jumps" aria-label="按卡型查找"><strong>按卡型查找</strong><ul><li><a href="#s-4-6">卡型速查表</a></li><li><a href="#s-4-1">PRO5000</a></li><li><a href="#s-4-2">5090Dv2</a></li><li><a href="#s-4-3">RTX5880 Ada</a></li><li><a href="#s-4-4">P600</a></li><li><a href="#s-4-5">TG150</a></li></ul></nav><h3 id="s-4-6">GPU 卡型与资源名速查</h3>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -447,55 +447,55 @@ eks.tke.cloud.tencent.com/spec-auto-upgrade: &#x27;true&#x27;
 </tbody>
 </table></div>
 <p><strong>示例 1：PRO5000 GC50 — 1 卡 / 32 vCPU / 96 GB</strong></p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: pro5000-gc50-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: pro5000-gc50-app
-  template:
-    metadata:
-      labels:
-        app: pro5000-gc50-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;PRO5000*gc50&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
-        # 进阶（可选）：开启镜像缓存加速冷启动 + 指定磁盘大小
-        eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
-        eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">pro5000-gc50-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">pro5000-gc50-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">pro5000-gc50-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">PRO5000*gc50</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>
+        <span class="sy-comment"># 进阶（可选）：开启镜像缓存加速冷启动 + 指定磁盘大小</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/use-image-cache</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">auto</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/pod-resource</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">{&quot;disk&quot;:</span> <span class="sy-str">{&quot;size&quot;:</span> <span class="sy-str">200}}</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <p><strong>示例 2：PRO5000 GC50sg — 1 卡 / 48 vCPU / 192 GB（高 CPU/内存比）</strong></p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: pro5000-gc50sg-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: pro5000-gc50sg-app
-  template:
-    metadata:
-      labels:
-        app: pro5000-gc50sg-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;PRO5000*gc50sg&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;48&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;192Gi&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">pro5000-gc50sg-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">pro5000-gc50sg-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">pro5000-gc50sg-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">PRO5000*gc50sg</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">48</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">192Gi</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <h3 id="s-4-2">4.2 5090Dv2</h3>
 <blockquote>
@@ -504,60 +504,60 @@ spec:
 <p>业务侧对外命名为 <strong>5090Dv2</strong>，但底层 GPU 型号标识仍为 <strong>5090d</strong>，平台会自动路由到 5090Dv2 的实际资源池与规格（规格来自 CVM GC59c 家族）。</p>
 <p>规格来自 CVM GC59c 家族（GC59c.{N}XLARGE{M}），共 6 档：1/2/4 卡系列 + 8 卡三档（256/384/768 vCPU）。</p>
 <p><strong>方式 A：annotation 精确声明（推荐）</strong></p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: gpu-5090dv2-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: gpu-5090dv2-app
-  template:
-    metadata:
-      labels:
-        app: gpu-5090dv2-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;      # 注意：填 5090d，底层对应 5090Dv2
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
-        # 进阶（可选）
-        eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
-        eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">gpu-5090dv2-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">gpu-5090dv2-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">gpu-5090dv2-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>      <span class="sy-comment"># 注意：填 5090d，底层对应 5090Dv2</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>
+        <span class="sy-comment"># 进阶（可选）</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/use-image-cache</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">auto</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/pod-resource</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">{&quot;disk&quot;:</span> <span class="sy-str">{&quot;size&quot;:</span> <span class="sy-str">200}}</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <p><strong>方式 B：仅声明 gpu-type，由 request/limit 推算规格</strong></p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: gpu-5090dv2-app-auto
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: gpu-5090dv2-app-auto
-  template:
-    metadata:
-      labels:
-        app: gpu-5090dv2-app-auto
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
-        resources:
-          requests:
-            cpu: &quot;32&quot;
-            memory: &quot;96Gi&quot;
-          limits:
-            nvidia.com/gpu: &quot;1&quot;
-            cpu: &quot;32&quot;
-            memory: &quot;96Gi&quot;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">gpu-5090dv2-app-auto</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">gpu-5090dv2-app-auto</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">gpu-5090dv2-app-auto</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
+        <span class="sy-key">resources</span><span class="sy-punct">:</span>
+          <span class="sy-key">requests</span><span class="sy-punct">:</span>
+            <span class="sy-key">cpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">32</span><span class="sy-str">&quot;</span>
+            <span class="sy-key">memory</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">96Gi</span><span class="sy-str">&quot;</span>
+          <span class="sy-key">limits</span><span class="sy-punct">:</span>
+            <span class="sy-key">nvidia.com/gpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">1</span><span class="sy-str">&quot;</span>
+            <span class="sy-key">cpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">32</span><span class="sy-str">&quot;</span>
+            <span class="sy-key">memory</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">96Gi</span><span class="sy-str">&quot;</span>
 </code></pre></div>
 <p><strong>合法规格档位（6 档）</strong></p>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -609,80 +609,80 @@ spec:
 </tbody>
 </table></div>
 <h3 id="s-4-3">4.3 RTX5880 ada</h3>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: rtx5880-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: rtx5880-app
-  template:
-    metadata:
-      labels:
-        app: rtx5880-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;5880ada&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">rtx5880-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">rtx5880-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">rtx5880-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5880ada</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <h3 id="s-4-4">4.4 P600</h3>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: p600-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: p600-app
-  template:
-    metadata:
-      labels:
-        app: p600-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;p600&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;48&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;192Gi&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">p600-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">p600-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">p600-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">p600</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">48</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">192Gi</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
 </code></pre></div>
 <h3 id="s-4-5">4.5 TG150（天垓 150，国产化）</h3>
 <p>天垓 150 使用<strong>专用资源名 iluvatar.com/gpu</strong>（非 nvidia.com/gpu）。若采用方式 B（request/limit 推算），务必用该资源名：</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: tg150-app
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: tg150-app
-  template:
-    metadata:
-      labels:
-        app: tg150-app
-      annotations:
-        eks.tke.cloud.tencent.com/gpu-type: &#x27;tg150&#x27;
-        eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-        eks.tke.cloud.tencent.com/cpu: &#x27;48&#x27;
-        eks.tke.cloud.tencent.com/mem: &#x27;192Gi&#x27;
-    spec:
-      containers:
-      - name: main
-        image: &lt;your-image&gt;
-        resources:
-          limits:
-            iluvatar.com/gpu: &quot;1&quot;    # 注意：非 nvidia.com/gpu
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">apps/v1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">Deployment</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">tg150-app</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">replicas</span><span class="sy-punct">:</span> <span class="sy-num">1</span>
+  <span class="sy-key">selector</span><span class="sy-punct">:</span>
+    <span class="sy-key">matchLabels</span><span class="sy-punct">:</span>
+      <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">tg150-app</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">labels</span><span class="sy-punct">:</span>
+        <span class="sy-key">app</span><span class="sy-punct">:</span> <span class="sy-str">tg150-app</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">tg150</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">48</span><span class="sy-str">&#x27;</span>
+        <span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">192Gi</span><span class="sy-str">&#x27;</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">containers</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">main</span>
+        <span class="sy-key">image</span><span class="sy-punct">:</span> <span class="sy-str">&lt;your-image&gt;</span>
+        <span class="sy-key">resources</span><span class="sy-punct">:</span>
+          <span class="sy-key">limits</span><span class="sy-punct">:</span>
+            <span class="sy-key">iluvatar.com/gpu</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">1</span><span class="sy-str">&quot;</span>    <span class="sy-comment"># 注意：非 nvidia.com/gpu</span>
 </code></pre></div>
 </section><section class="reading-section"><h2 id="s-5">5. 规格约束</h2>
 <ul>
@@ -706,10 +706,10 @@ spec:
 <blockquote>
 <p><strong>注意</strong>：Pod 声明的卡型、规格必须与精确规格包月资源<strong>完全匹配</strong>，否则无法使用包月资源，会按按量计费或调度失败。例如购买了 5090Dv2 1 卡 / 32 vCPU / 96 GiB 的包月资源，Pod 需声明：</p>
 </blockquote>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/gpu-type: &#x27;5090d&#x27;
-eks.tke.cloud.tencent.com/gpu-count: &#x27;1&#x27;
-eks.tke.cloud.tencent.com/cpu: &#x27;32&#x27;
-eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/gpu-type</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">5090d</span><span class="sy-str">&#x27;</span>
+<span class="sy-key">eks.tke.cloud.tencent.com/gpu-count</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">1</span><span class="sy-str">&#x27;</span>
+<span class="sy-key">eks.tke.cloud.tencent.com/cpu</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">32</span><span class="sy-str">&#x27;</span>
+<span class="sy-key">eks.tke.cloud.tencent.com/mem</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">96Gi</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 <h3 id="s-6-2">6.2 按量 Pod 匹配包月资源</h3>
 <blockquote>
@@ -772,8 +772,8 @@ eks.tke.cloud.tencent.com/mem: &#x27;96Gi&#x27;
 <h3 id="q5">Q5: GPU 镜像拉取太慢，Pod 启动耗时数分钟</h3>
 <p><strong>原因</strong>：GPU 镜像通常几十 GB，未开启镜像缓存时每次都需完整下载。</p>
 <p><strong>修复</strong>：开启镜像缓存，并按镜像体积调大磁盘（见 <a href="#s-3-1">§3.1</a> / <a href="#s-3-2">§3.2</a>）：</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/use-image-cache: &#x27;auto&#x27;
-eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quot;: 200}}&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/use-image-cache</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">auto</span><span class="sy-str">&#x27;</span>
+<span class="sy-key">eks.tke.cloud.tencent.com/pod-resource</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">{&quot;disk&quot;:</span> <span class="sy-str">{&quot;size&quot;:</span> <span class="sy-str">200}}</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 <p>若首次创建未命中缓存，仍需完整拉取镜像；可预先创建缓存并使用 <code>imc-</code> ID 指定，实际是否命中取决于缓存与镜像、环境是否匹配。</p>
 <h3 id="q6">Q6: 内存写成 96G 报错</h3>
@@ -784,7 +784,7 @@ eks.tke.cloud.tencent.com/pod-resource: &#x27;{&quot;disk&quot;: {&quot;size&quo
 <h3 id="q8">Q8: 容器内 CUDA 报驱动版本过低 / 框架无法初始化</h3>
 <p><strong>原因</strong>：未指定驱动版本时默认使用 <strong>535</strong> 驱动，若镜像内 CUDA Runtime 版本较新，可能不被 535 支持。</p>
 <p><strong>修复</strong>：显式指定更高版本驱动（以目标环境实际支持的值为准）：</p>
-<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code>eks.tke.cloud.tencent.com/eklet-version: &#x27;nvidia-590-open&#x27;
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">eks.tke.cloud.tencent.com/eklet-version</span><span class="sy-punct">:</span> <span class="sy-str">&#x27;</span><span class="sy-str">nvidia-590-open</span><span class="sy-str">&#x27;</span>
 </code></pre></div>
 <h3 id="q9">Q9：存量 GPU Pod 匹配包月资源</h3>
 <p>先确认卡型与规格匹配，再核对计费切换和业务影响。见 <a href="#s-6-2">§6.2</a>。</p>

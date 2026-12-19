@@ -137,104 +137,104 @@
 <li>访问 GitHub 和 GitHubusercontent 的根域及子域 HTTPS 地址。
 其他出口流量全部拒绝。</li>
 </ul>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: [
-    {
-      &quot;Name&quot;: &quot;allow-openai&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [&quot;api.openai.com&quot;],
-          &quot;Ports&quot;: [&quot;443&quot;],
-          &quot;PathPrefix&quot;: [&quot;/v1/chat&quot;, &quot;/v1/embeddings&quot;]
-        }
-      ],
-      &quot;Methods&quot;: [&quot;POST&quot;],
-      &quot;Decision&quot;: &quot;allow&quot;
-    },
-    {
-      &quot;Name&quot;: &quot;allow-github&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [
-            &quot;github.com&quot;,
-            &quot;*.github.com&quot;,
-            &quot;githubusercontent.com&quot;,
-            &quot;*.githubusercontent.com&quot;
-          ],
-          &quot;Ports&quot;: [&quot;443&quot;]
-        }
-      ],
-      &quot;Decision&quot;: &quot;allow&quot;
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-openai&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.openai.com&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;PathPrefix&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;/v1/chat&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;/v1/embeddings&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Methods&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;POST&quot;</span><span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-github&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+            <span class="sy-str">&quot;github.com&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-str">&quot;*.github.com&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-str">&quot;githubusercontent.com&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-str">&quot;*.githubusercontent.com&quot;</span>
+          <span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <h3 id="s-3-1">3.1 通过 Cloud API 使用</h3>
 <h4 id="s-3-1-1">3.1.1 通过 Cloud API 创建实例</h4>
 <p>调用 StartSandboxInstance 时，将 network-policy.json 中的整个对象作为 NetworkPolicy 字段值。ToolId 等创建参数照常填写。</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;ToolId&quot;: &quot;sdt-xxxxxxxx&quot;,
-  &quot;Timeout&quot;: &quot;30m&quot;,
-  &quot;NetworkPolicy&quot;: {
-    &quot;DefaultDecision&quot;: &quot;deny&quot;,
-    &quot;Rules&quot;: [
-      {
-        &quot;Name&quot;: &quot;allow-example-api&quot;,
-        &quot;Resources&quot;: [
-          {
-            &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-            &quot;Ports&quot;: [&quot;443&quot;]
-          }
-        ],
-        &quot;Decision&quot;: &quot;allow&quot;
-      }
-    ]
-  }
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;ToolId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;sdt-xxxxxxxx&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Timeout&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;30m&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;NetworkPolicy&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+      <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-example-api&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+          <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+            <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">]</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">],</span>
+        <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">]</span>
+  <span class="sy-punct">}</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <h4 id="s-3-1-2">3.1.2 通过 Cloud API 更新实例策略</h4>
 <p>调用 UpdateSandboxInstance 时，将 network-policy.json 中的整个对象作为 NetworkPolicy 字段值。</p>
 <blockquote>
 <p><strong>生效确认</strong>：更新后回读实例保存的策略，并独立验证实际流量；不把接口更新成功视为策略已生效，也不承诺固定生效时间。</p>
 </blockquote>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;InstanceId&quot;: &quot;实际实例ID&quot;,
-  &quot;NetworkPolicy&quot;: {
-    &quot;DefaultDecision&quot;: &quot;deny&quot;,
-    &quot;Rules&quot;: [
-      {
-        &quot;Name&quot;: &quot;allow-api-hosts&quot;,
-        &quot;Resources&quot;: [
-          {
-            &quot;Hosts&quot;: [&quot;api.example.com&quot;, &quot;api.another-example.com&quot;],
-            &quot;Ports&quot;: [&quot;443&quot;]
-          }
-        ],
-        &quot;Decision&quot;: &quot;allow&quot;
-      }
-    ]
-  }
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;InstanceId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;实际实例ID&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;NetworkPolicy&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+      <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-api-hosts&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+          <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;api.another-example.com&quot;</span><span class="sy-punct">],</span>
+            <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">]</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">],</span>
+        <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">]</span>
+  <span class="sy-punct">}</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <h3 id="s-3-2">3.2 通过 E2B SDK 创建实例</h3>
 <p>E2B SDK 使用保留的 metadata 键 x-network-policy。它的值是序列化后的策略 JSON 字符串，不是嵌套 JSON 对象。</p>
-<div class="code-panel"><div class="code-bar"><span>Python</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Python"><code>import json
-import os
+<div class="code-panel"><div class="code-bar"><span>Python</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Python"><code><span class="sy-keyword">import</span> json
+<span class="sy-keyword">import</span> os
 
-from e2b_code_interpreter import Sandbox
+<span class="sy-keyword">from</span> e2b_code_interpreter <span class="sy-keyword">import</span> Sandbox
 
-os.environ[&quot;E2B_DOMAIN&quot;] = &quot;ap-guangzhou.tencentags.com&quot;
-os.environ[&quot;E2B_API_KEY&quot;] = &quot;your_api_key&quot;
+os<span class="sy-punct">.</span>environ<span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">E2B_DOMAIN</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span> <span class="sy-punct">=</span> <span class="sy-str">&quot;</span><span class="sy-str">ap-guangzhou.tencentags.com</span><span class="sy-str">&quot;</span>
+os<span class="sy-punct">.</span>environ<span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">E2B_API_KEY</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span> <span class="sy-punct">=</span> <span class="sy-str">&quot;</span><span class="sy-str">your_api_key</span><span class="sy-str">&quot;</span>
 
-with open(&quot;network-policy.json&quot;, encoding=&quot;utf-8&quot;) as policy_file:
-    policy = json.load(policy_file)
+<span class="sy-keyword">with</span> <span class="sy-name">open</span><span class="sy-punct">(</span><span class="sy-str">&quot;</span><span class="sy-str">network-policy.json</span><span class="sy-str">&quot;</span><span class="sy-punct">,</span> encoding<span class="sy-punct">=</span><span class="sy-str">&quot;</span><span class="sy-str">utf-8</span><span class="sy-str">&quot;</span><span class="sy-punct">)</span> <span class="sy-keyword">as</span> policy_file<span class="sy-punct">:</span>
+    policy <span class="sy-punct">=</span> json<span class="sy-punct">.</span>load<span class="sy-punct">(</span>policy_file<span class="sy-punct">)</span>
 
-sandbox = Sandbox.create(
-    template=&quot;code-xxx&quot;,
-    timeout=3600,
-    metadata={&quot;x-network-policy&quot;: json.dumps(policy)},
-)
+sandbox <span class="sy-punct">=</span> Sandbox<span class="sy-punct">.</span>create<span class="sy-punct">(</span>
+    template<span class="sy-punct">=</span><span class="sy-str">&quot;</span><span class="sy-str">code-xxx</span><span class="sy-str">&quot;</span><span class="sy-punct">,</span>
+    timeout<span class="sy-punct">=</span><span class="sy-num">3600</span><span class="sy-punct">,</span>
+    metadata<span class="sy-punct">=</span><span class="sy-punct">{</span><span class="sy-str">&quot;</span><span class="sy-str">x-network-policy</span><span class="sy-str">&quot;</span><span class="sy-punct">:</span> json<span class="sy-punct">.</span>dumps<span class="sy-punct">(</span>policy<span class="sy-punct">)</span><span class="sy-punct">}</span><span class="sy-punct">,</span>
+<span class="sy-punct">)</span>
 </code></pre></div>
 <h3 id="s-3-3">3.3 配置前需要知道</h3>
 <ul>
@@ -268,17 +268,17 @@ sandbox = Sandbox.create(
 <li>Expression 为空时不增加额外条件。
 例如：</li>
 </ul>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;Resources&quot;: [
-    {
-      &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-      &quot;Ports&quot;: [&quot;443&quot;],
-      &quot;PathPrefix&quot;: [&quot;/v1&quot;, &quot;/v2&quot;]
-    }
-  ],
-  &quot;Methods&quot;: [&quot;GET&quot;, &quot;POST&quot;],
-  &quot;Expression&quot;: &quot;request.headers[\&quot;x-tenant\&quot;] == \&quot;tenant-a\&quot;&quot;
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">],</span>
+      <span class="sy-key">&quot;PathPrefix&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;/v1&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;/v2&quot;</span><span class="sy-punct">]</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">],</span>
+  <span class="sy-key">&quot;Methods&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;GET&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;POST&quot;</span><span class="sy-punct">],</span>
+  <span class="sy-key">&quot;Expression&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.headers[\&quot;x-tenant\&quot;] == \&quot;tenant-a\&quot;&quot;</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>该条件要求主机、端口、路径前缀、HTTP 方法和 CEL 表达式同时匹配。</p>
 <h3 id="s-4-3">4.3 Host 匹配</h3>
@@ -305,9 +305,9 @@ sandbox = Sandbox.create(
 </tbody>
 </table></div>
 <p>*.example.com 不匹配 example.com。如果根域和子域都要允许，应同时填写：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;Hosts&quot;: [&quot;example.com&quot;, &quot;*.example.com&quot;]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;example.com&quot;</span><span class="sy-punct">,</span> <span class="sy-str">&quot;*.example.com&quot;</span><span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>网段匹配使用 CEL Expression，不要把 CIDR 写入 Hosts。</p>
 <h3 id="s-4-4">4.4 Port 匹配</h3>
@@ -506,111 +506,111 @@ Raw TCP 管控依赖支持透明 TCP 拦截的运行环境。</li>
 </section><section class="reading-section"><h2 id="s-6">6. 常见配置</h2>
 <h3 id="s-6-1">6.1 完全拒绝或完全允许</h3>
 <p>完全拒绝：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: []
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>完全允许：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;allow&quot;,
-  &quot;Rules&quot;: []
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <h3 id="s-6-2">6.2 先拒绝敏感路径，再放行其他路径</h3>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: [
-    {
-      &quot;Name&quot;: &quot;deny-admin&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-          &quot;Ports&quot;: [&quot;443&quot;],
-          &quot;PathPrefix&quot;: [&quot;/admin&quot;]
-        }
-      ],
-      &quot;Decision&quot;: &quot;deny&quot;
-    },
-    {
-      &quot;Name&quot;: &quot;allow-api&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-          &quot;Ports&quot;: [&quot;443&quot;]
-        }
-      ],
-      &quot;Decision&quot;: &quot;allow&quot;
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny-admin&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;PathPrefix&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;/admin&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-api&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>deny-admin 必须位于 allow-api 前面，否则请求会先命中范围更宽的 allow Rule。</p>
 <h3 id="s-6-3">6.3 只允许 MySQL</h3>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: [
-    {
-      &quot;Name&quot;: &quot;allow-mysql&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Ports&quot;: [&quot;3306&quot;]
-        }
-      ],
-      &quot;Decision&quot;: &quot;allow&quot;
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-mysql&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;3306&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>该规则允许任意目标的 3306 端口。若只允许指定数据库地址，应同时增加目标 IP 条件，或使用 destination.address 的 CEL 表达式。</p>
 <h3 id="s-6-4">6.4 转发到上游代理</h3>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: [
-    {
-      &quot;Name&quot;: &quot;proxy-api&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-          &quot;Ports&quot;: [&quot;443&quot;]
-        }
-      ],
-      &quot;Decision&quot;: &quot;upstream&quot;,
-      &quot;UpstreamConfig&quot;: {
-        &quot;Host&quot;: &quot;corporate-proxy.example.com&quot;,
-        &quot;Scheme&quot;: &quot;https&quot;,
-        &quot;Port&quot;: 8443,
-        &quot;ForwardProxy&quot;: true
-      }
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;proxy-api&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;upstream&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;UpstreamConfig&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;Host&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;corporate-proxy.example.com&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Scheme&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;https&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Port&quot;</span><span class="sy-punct">:</span> <span class="sy-num">8443</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;ForwardProxy&quot;</span><span class="sy-punct">:</span> <span class="sy-keyword">true</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>本示例使用 HTTP Forward Proxy：HTTP 使用 absolute-form 请求行，HTTPS 使用 CONNECT 隧道。若目标只是普通上游服务，可以省略 ForwardProxy；固定代理 Header 只能在 ForwardProxy=true 时配置。</p>
 <h3 id="s-6-5">6.5 deny 时发送审计通知</h3>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: [],
-  &quot;Hooks&quot;: [
-    {
-      &quot;Name&quot;: &quot;notify-deny&quot;,
-      &quot;Phase&quot;: &quot;pre_upstream&quot;,
-      &quot;Category&quot;: &quot;notify&quot;,
-      &quot;Priority&quot;: 10,
-      &quot;NotifyTriggerDecisions&quot;: [&quot;deny&quot;],
-      &quot;Webhook&quot;: {
-        &quot;URL&quot;: &quot;https://audit.example.com/network-policy&quot;,
-        &quot;Timeout&quot;: &quot;5s&quot;,
-        &quot;Headers&quot;: [
-          {
-            &quot;Key&quot;: &quot;Authorization&quot;,
-            &quot;Value&quot;: &quot;Bearer &lt;token&gt;&quot;
-          }
-        ]
-      }
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[],</span>
+  <span class="sy-key">&quot;Hooks&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;notify-deny&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Phase&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;pre_upstream&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Category&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;notify&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Priority&quot;</span><span class="sy-punct">:</span> <span class="sy-num">10</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;NotifyTriggerDecisions&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Webhook&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;URL&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;https://audit.example.com/network-policy&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Timeout&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;5s&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;Headers&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+          <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;Key&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Authorization&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Bearer &lt;token&gt;&quot;</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">]</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>notify 异步执行，调用失败不影响原请求。</p>
 <h3 id="s-6-6">6.6 使用 mutating Webhook 修改或拒绝请求</h3>
@@ -624,38 +624,38 @@ Raw TCP 管控依赖支持透明 TCP 拦截的运行环境。</li>
 </code></pre></div>
 <h4 id="s-6-6-1">6.6.1 配置 Webhook</h4>
 <p>下面是一份完整策略：允许向 api.example.com:443 的 /v1/ 路径发送 POST 请求，并在转发前调用 Webhook，其余出口请求默认拒绝。请将目标域名和回调地址替换为实际地址。</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;Rules&quot;: [
-    {
-      &quot;Name&quot;: &quot;allow-api-with-hook&quot;,
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-          &quot;Ports&quot;: [&quot;443&quot;],
-          &quot;PathPrefix&quot;: [&quot;/v1/&quot;]
-        }
-      ],
-      &quot;Methods&quot;: [&quot;POST&quot;],
-      &quot;Decision&quot;: &quot;allow&quot;,
-      &quot;Hooks&quot;: [
-        {
-          &quot;Name&quot;: &quot;business-request-hook&quot;,
-          &quot;Phase&quot;: &quot;pre_upstream&quot;,
-          &quot;Category&quot;: &quot;mutating&quot;,
-          &quot;Webhook&quot;: {
-            &quot;URL&quot;: &quot;https://hooks.example.com/mutate&quot;,
-            &quot;FailurePolicy&quot;: &quot;fail_open&quot;,
-            &quot;Timeout&quot;: &quot;3s&quot;,
-            &quot;Headers&quot;: [
-                { &quot;Key&quot;: &quot;X-Sandbox-Id&quot;, &quot;Value&quot;: &quot;${sandbox.id}&quot; }
-              ]
-          }
-        }
-      ]
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-api-with-hook&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;PathPrefix&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;/v1/&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Methods&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;POST&quot;</span><span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Hooks&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;business-request-hook&quot;</span><span class="sy-punct">,</span>
+          <span class="sy-key">&quot;Phase&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;pre_upstream&quot;</span><span class="sy-punct">,</span>
+          <span class="sy-key">&quot;Category&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;mutating&quot;</span><span class="sy-punct">,</span>
+          <span class="sy-key">&quot;Webhook&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;URL&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;https://hooks.example.com/mutate&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;FailurePolicy&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;fail_open&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;Timeout&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;3s&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;Headers&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+                <span class="sy-punct">{</span> <span class="sy-key">&quot;Key&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;X-Sandbox-Id&quot;</span><span class="sy-punct">,</span> <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${sandbox.id}&quot;</span> <span class="sy-punct">}</span>
+              <span class="sy-punct">]</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">]</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>主要配置项说明：</p>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -700,37 +700,37 @@ Raw TCP 管控依赖支持透明 TCP 拦截的运行环境。</li>
 <p>业务请求与回调使用的协议相互独立：业务请求可以是 HTTP、HTTPS 或 gRPC，Webhook 回调使用 HTTP POST 和 JSON。HTTPS 的路径、Header 等内容处理依赖 MITM，以及客户端对平台 CA 的信任。</p>
 <h4 id="s-6-6-2">6.6.2 Webhook 请求格式</h4>
 <p>Webhook 收到的请求类型为 PolicyWebhookRequest，包含请求关联 ID、Hook 信息、命中规则以及业务请求上下文。下面是省略时间、目标和连接等字段后的示例：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;apiVersion&quot;: &quot;policy.agentwall.io/v1alpha1&quot;,
-  &quot;kind&quot;: &quot;PolicyWebhookRequest&quot;,
-  &quot;id&quot;: &quot;&lt;request-id&gt;&quot;,
-  &quot;hook&quot;: {
-    &quot;name&quot;: &quot;business-request-hook&quot;,
-    &quot;phase&quot;: &quot;pre_upstream&quot;,
-    &quot;category&quot;: &quot;mutating&quot;
-  },
-  &quot;rule&quot;: {
-    &quot;name&quot;: &quot;allow-api-with-hook&quot;,
-    &quot;decision&quot;: &quot;allow&quot;
-  },
-  &quot;attributes&quot;: {
-    &quot;request&quot;: {
-      &quot;scheme&quot;: &quot;https&quot;,
-      &quot;host&quot;: &quot;api.example.com&quot;,
-      &quot;port&quot;: 443,
-      &quot;path&quot;: &quot;/v1/demo&quot;,
-      &quot;query&quot;: &quot;source=sandbox&quot;,
-      &quot;method&quot;: &quot;POST&quot;,
-      &quot;protocol&quot;: &quot;HTTP/2&quot;,
-      &quot;headers&quot;: {
-        &quot;content-type&quot;: &quot;application/json&quot;,
-        &quot;x-demo-value&quot;: &quot;alpha&quot;,
-        &quot;x-demo-replace&quot;: &quot;before&quot;,
-        &quot;x-demo-remove&quot;: &quot;delete-me&quot;
-      }
-    }
-  }
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;apiVersion&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;policy.agentwall.io/v1alpha1&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;kind&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;PolicyWebhookRequest&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;id&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;&lt;request-id&gt;&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;hook&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;business-request-hook&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;phase&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;pre_upstream&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;category&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;mutating&quot;</span>
+  <span class="sy-punct">},</span>
+  <span class="sy-key">&quot;rule&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow-api-with-hook&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span>
+  <span class="sy-punct">},</span>
+  <span class="sy-key">&quot;attributes&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;request&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;scheme&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;https&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;host&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;port&quot;</span><span class="sy-punct">:</span> <span class="sy-num">443</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;path&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;/v1/demo&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;query&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;source=sandbox&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;method&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;POST&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;protocol&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;HTTP/2&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;headers&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;content-type&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;application/json&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;x-demo-value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;alpha&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;x-demo-replace&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;before&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;x-demo-remove&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;delete-me&quot;</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">}</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>回调服务可以读取 attributes.request 中的方法、域名、端口、路径、Query 和 Header，执行自己的业务逻辑。</p>
 <p>使用时注意：</p>
@@ -744,59 +744,59 @@ Raw TCP 管控依赖支持透明 TCP 拦截的运行环境。</li>
 <h4 id="s-6-6-3">6.6.3 Webhook 响应格式</h4>
 <p>Webhook 正常处理后应返回 HTTP 200，响应体为 JSON。允许、修改和业务拒绝通过 JSON 字段表达。</p>
 <p><strong>放行且不修改：</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;allowed&quot;: true,
-  &quot;mutations&quot;: []
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;allowed&quot;</span><span class="sy-punct">:</span> <span class="sy-keyword">true</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;mutations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>新增、覆盖或删除请求 Header：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;allowed&quot;: true,
-  &quot;mutations&quot;: [
-    {
-      &quot;target&quot;: &quot;request.headers&quot;,
-      &quot;op&quot;: &quot;set&quot;,
-      &quot;name&quot;: &quot;X-Demo-Added&quot;,
-      &quot;value&quot;: &quot;from-webhook&quot;
-    },
-    {
-      &quot;target&quot;: &quot;request.headers&quot;,
-      &quot;op&quot;: &quot;set&quot;,
-      &quot;name&quot;: &quot;X-Demo-Replace&quot;,
-      &quot;value&quot;: &quot;after-alpha&quot;
-    },
-    {
-      &quot;target&quot;: &quot;request.headers&quot;,
-      &quot;op&quot;: &quot;remove&quot;,
-      &quot;name&quot;: &quot;X-Demo-Remove&quot;
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;allowed&quot;</span><span class="sy-punct">:</span> <span class="sy-keyword">true</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;mutations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;target&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.headers&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;set&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;X-Demo-Added&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;from-webhook&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;target&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.headers&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;set&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;X-Demo-Replace&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;after-alpha&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;target&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.headers&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;remove&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;X-Demo-Remove&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>set 用于新增或覆盖同名 Header，remove 用于删除 Header。返回值可以动态生成，例如读取请求中的 x-demo-value，返回 after-alpha 或 after-beta。</p>
 <p><strong>修改 Query 参数：</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;allowed&quot;: true,
-  &quot;mutations&quot;: [
-    {
-      &quot;target&quot;: &quot;request.query&quot;,
-      &quot;op&quot;: &quot;set&quot;,
-      &quot;name&quot;: &quot;source&quot;,
-      &quot;value&quot;: &quot;checked&quot;
-    },
-    {
-      &quot;target&quot;: &quot;request.query&quot;,
-      &quot;op&quot;: &quot;append&quot;,
-      &quot;name&quot;: &quot;tag&quot;,
-      &quot;value&quot;: &quot;approved&quot;
-    },
-    {
-      &quot;target&quot;: &quot;request.query&quot;,
-      &quot;op&quot;: &quot;remove&quot;,
-      &quot;name&quot;: &quot;debug&quot;
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;allowed&quot;</span><span class="sy-punct">:</span> <span class="sy-keyword">true</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;mutations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;target&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.query&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;set&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;source&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;checked&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;target&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.query&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;append&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;tag&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;approved&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;target&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;request.query&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;remove&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;debug&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>当前支持的修改操作如下：</p>
 <div class="table-scroll" role="region" aria-label="可横向滚动的参考表" tabindex="0"><table>
@@ -822,22 +822,22 @@ Raw TCP 管控依赖支持透明 TCP 拦截的运行环境。</li>
 </table></div>
 <p>set 和 append 需要提供字符串 value；删除操作不需要提供 value，Query 的 remove 要求省略该字段。当前不支持 Header append，也不支持通过此接口修改业务 Body 或响应 Header。</p>
 <p><strong>拒绝请求：</strong></p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;allowed&quot;: false,
-  &quot;reason&quot;: &quot;blocked_by_policy&quot;
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;allowed&quot;</span><span class="sy-punct">:</span> <span class="sy-keyword">false</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;reason&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;blocked_by_policy&quot;</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>代理收到 allowed:false 后阻止本次请求转发，向客户端返回 HTTP 403。gRPC 客户端通常表现为 PERMISSION_DENIED，错误详情包含 HTTP 403。</p>
 <p>reason 用于说明业务拒绝原因，不应包含凭证等敏感信息。业务拒绝应通过上述 JSON 表达；Webhook 服务自身返回非成功 HTTP 状态码，属于回调调用失败。</p>
 <h4 id="s-6-6-4">6.6.4 验证修改效果</h4>
 <p>先部署 Webhook，使其返回上一节的 Header 修改结果，再从沙箱向自己控制的演示上游发起请求：</p>
-<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>curl --cacert &quot;$SSL_CERT_FILE&quot; \
-  -X POST &#x27;https://api.example.com/v1/demo?source=sandbox&#x27; \
-  -H &#x27;Content-Type: application/json&#x27; \
-  -H &#x27;X-Demo-Value: alpha&#x27; \
-  -H &#x27;X-Demo-Replace: before&#x27; \
-  -H &#x27;X-Demo-Remove: delete-me&#x27; \
-  --data &#x27;{&quot;message&quot;:&quot;hello&quot;}&#x27;
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>curl --cacert <span class="sy-str">&quot;</span><span class="sy-name">$SSL_CERT_FILE</span><span class="sy-str">&quot;</span> <span class="sy-str">\
+</span>  -X POST <span class="sy-str">&#x27;https://api.example.com/v1/demo?source=sandbox&#x27;</span> <span class="sy-str">\
+</span>  -H <span class="sy-str">&#x27;Content-Type: application/json&#x27;</span> <span class="sy-str">\
+</span>  -H <span class="sy-str">&#x27;X-Demo-Value: alpha&#x27;</span> <span class="sy-str">\
+</span>  -H <span class="sy-str">&#x27;X-Demo-Replace: before&#x27;</span> <span class="sy-str">\
+</span>  -H <span class="sy-str">&#x27;X-Demo-Remove: delete-me&#x27;</span> <span class="sy-str">\
+</span>  --data <span class="sy-str">&#x27;{&quot;message&quot;:&quot;hello&quot;}&#x27;</span>
 </code></pre></div>
 <p>请将域名替换为实际地址，并同步修改策略。SSL_CERT_FILE 使用平台注入的 CA 证书包。</p>
 <p>检查上游实际收到的内容，而不只检查客户端状态码：</p>
@@ -921,31 +921,31 @@ allowed:false 属于业务拒绝，不是调用失败，无论 FailurePolicy �
 </tbody>
 </table></div>
 <p>NetworkPolicy Provider 的 Name 是策略内别名。例如：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;Type&quot;: &quot;agentruntime&quot;,
-  &quot;Name&quot;: &quot;managed_secret&quot;,
-  &quot;ProviderConfig&quot;: {
-    &quot;ProviderId&quot;: &quot;agc-xxxxxxxx&quot;,
-    &quot;SecretMultiUserParameter&quot;: {
-      &quot;UserId&quot;: &quot;${metadata.user_id}&quot;,
-      &quot;Scope&quot;: &quot;${metadata.scope}&quot;
-    }
-  }
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;Type&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agentruntime&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;managed_secret&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;ProviderConfig&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+    <span class="sy-key">&quot;ProviderId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agc-xxxxxxxx&quot;</span><span class="sy-punct">,</span>
+    <span class="sy-key">&quot;SecretMultiUserParameter&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;UserId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${metadata.user_id}&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Scope&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${metadata.scope}&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">}</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>Transform 使用 credential.managed_secret 读取该 Provider 返回的 Secret。实例启动时只在 Metadata 中提供选择凭证所需的索引：</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;Metadata&quot;: [
-    {
-      &quot;Name&quot;: &quot;user_id&quot;,
-      &quot;Value&quot;: &quot;user-a&quot;
-    },
-    {
-      &quot;Name&quot;: &quot;scope&quot;,
-      &quot;Value&quot;: &quot;default&quot;
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;Metadata&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;user_id&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;user-a&quot;</span>
+    <span class="sy-punct">},</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;scope&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Value&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;default&quot;</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>不要把 Secret 写入 Metadata、NetworkPolicy、Tool 配置或日志。公开 Cloud API 请求应使用 ProviderId；只填写 ProviderName 无法通过 CredentialProvider 资源鉴权。</p>
 <h3 id="s-7-2">7.2 使用前提</h3>
@@ -975,72 +975,72 @@ allowed:false 属于业务拒绝，不是调用失败，无论 FailurePolicy �
 </blockquote>
 <p>假设已创建 SecretMultiUser Provider，并为 user-a + default 写入测试 Secret。下面的 Tool 级策略只允许向 api.example.com:443/anything 发起 POST 请求，并在转发前覆盖 Authorization、设置一个审计 Header，同时修改 JSON Body：</p>
 <p><code>api.example.com</code> 是占位地址。替换成自己控制的测试上游，使用虚拟凭证验证收到的 Header 和 Body；不得将生产凭证发送到回显服务。</p>
-<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code>{
-  &quot;DefaultDecision&quot;: &quot;deny&quot;,
-  &quot;CredentialProviders&quot;: [
-    {
-      &quot;Type&quot;: &quot;agentruntime&quot;,
-      &quot;Name&quot;: &quot;managed_secret&quot;,
-      &quot;ProviderConfig&quot;: {
-        &quot;ProviderId&quot;: &quot;agc-xxxxxxxx&quot;,
-        &quot;SecretMultiUserParameter&quot;: {
-          &quot;UserId&quot;: &quot;${metadata.user_id}&quot;,
-          &quot;Scope&quot;: &quot;${metadata.scope}&quot;
-        }
-      }
-    }
-  ],
-  &quot;Rules&quot;: [
-    {
-      &quot;Name&quot;: &quot;inject-managed-secret&quot;,
-      &quot;Decision&quot;: &quot;allow&quot;,
-      &quot;Methods&quot;: [&quot;POST&quot;],
-      &quot;Resources&quot;: [
-        {
-          &quot;Hosts&quot;: [&quot;api.example.com&quot;],
-          &quot;Ports&quot;: [&quot;443&quot;],
-          &quot;PathPrefix&quot;: [&quot;/anything&quot;]
-        }
-      ],
-      &quot;Transform&quot;: {
-        &quot;TransformConfigurations&quot;: [
-          {
-            &quot;TransformType&quot;: &quot;Header&quot;,
-            &quot;HeaderTransformConfigurations&quot;: [
-              {
-                &quot;Operation&quot;: &quot;Set&quot;,
-                &quot;Header&quot;: &quot;Authorization&quot;,
-                &quot;ValueExpression&quot;: &quot;\&quot;Bearer \&quot; + credential.managed_secret&quot;
-              },
-              {
-                &quot;Operation&quot;: &quot;Set&quot;,
-                &quot;Header&quot;: &quot;X-Network-Policy&quot;,
-                &quot;ValueExpression&quot;: &quot;\&quot;managed-secret-injection\&quot;&quot;
-              }
-            ]
-          },
-          {
-            &quot;TransformType&quot;: &quot;JsonBody&quot;,
-            &quot;JsonBodyTransformConfiguration&quot;: {
-              &quot;Operations&quot;: [
-                {
-                  &quot;Op&quot;: &quot;Set&quot;,
-                  &quot;Path&quot;: &quot;/credential&quot;,
-                  &quot;ValueExpression&quot;: &quot;credential.managed_secret&quot;
-                },
-                {
-                  &quot;Op&quot;: &quot;Set&quot;,
-                  &quot;Path&quot;: &quot;/policy&quot;,
-                  &quot;ValueExpression&quot;: &quot;\&quot;network-policy\&quot;&quot;
-                }
-              ]
-            }
-          }
-        ]
-      }
-    }
-  ]
-}
+<div class="code-panel"><div class="code-bar"><span>JSON</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="JSON"><code><span class="sy-punct">{</span>
+  <span class="sy-key">&quot;DefaultDecision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;deny&quot;</span><span class="sy-punct">,</span>
+  <span class="sy-key">&quot;CredentialProviders&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Type&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agentruntime&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;managed_secret&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;ProviderConfig&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;ProviderId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;agc-xxxxxxxx&quot;</span><span class="sy-punct">,</span>
+        <span class="sy-key">&quot;SecretMultiUserParameter&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;UserId&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${metadata.user_id}&quot;</span><span class="sy-punct">,</span>
+          <span class="sy-key">&quot;Scope&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;${metadata.scope}&quot;</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">],</span>
+  <span class="sy-key">&quot;Rules&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+    <span class="sy-punct">{</span>
+      <span class="sy-key">&quot;Name&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;inject-managed-secret&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Decision&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;allow&quot;</span><span class="sy-punct">,</span>
+      <span class="sy-key">&quot;Methods&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;POST&quot;</span><span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Resources&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+        <span class="sy-punct">{</span>
+          <span class="sy-key">&quot;Hosts&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;api.example.com&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;Ports&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;443&quot;</span><span class="sy-punct">],</span>
+          <span class="sy-key">&quot;PathPrefix&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;/anything&quot;</span><span class="sy-punct">]</span>
+        <span class="sy-punct">}</span>
+      <span class="sy-punct">],</span>
+      <span class="sy-key">&quot;Transform&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+        <span class="sy-key">&quot;TransformConfigurations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+          <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;TransformType&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Header&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;HeaderTransformConfigurations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+              <span class="sy-punct">{</span>
+                <span class="sy-key">&quot;Operation&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Set&quot;</span><span class="sy-punct">,</span>
+                <span class="sy-key">&quot;Header&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Authorization&quot;</span><span class="sy-punct">,</span>
+                <span class="sy-key">&quot;ValueExpression&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;\&quot;Bearer \&quot; + credential.managed_secret&quot;</span>
+              <span class="sy-punct">},</span>
+              <span class="sy-punct">{</span>
+                <span class="sy-key">&quot;Operation&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Set&quot;</span><span class="sy-punct">,</span>
+                <span class="sy-key">&quot;Header&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;X-Network-Policy&quot;</span><span class="sy-punct">,</span>
+                <span class="sy-key">&quot;ValueExpression&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;\&quot;managed-secret-injection\&quot;&quot;</span>
+              <span class="sy-punct">}</span>
+            <span class="sy-punct">]</span>
+          <span class="sy-punct">},</span>
+          <span class="sy-punct">{</span>
+            <span class="sy-key">&quot;TransformType&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;JsonBody&quot;</span><span class="sy-punct">,</span>
+            <span class="sy-key">&quot;JsonBodyTransformConfiguration&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">{</span>
+              <span class="sy-key">&quot;Operations&quot;</span><span class="sy-punct">:</span> <span class="sy-punct">[</span>
+                <span class="sy-punct">{</span>
+                  <span class="sy-key">&quot;Op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Set&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;Path&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;/credential&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;ValueExpression&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;credential.managed_secret&quot;</span>
+                <span class="sy-punct">},</span>
+                <span class="sy-punct">{</span>
+                  <span class="sy-key">&quot;Op&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;Set&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;Path&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;/policy&quot;</span><span class="sy-punct">,</span>
+                  <span class="sy-key">&quot;ValueExpression&quot;</span><span class="sy-punct">:</span> <span class="sy-str">&quot;\&quot;network-policy\&quot;&quot;</span>
+                <span class="sy-punct">}</span>
+              <span class="sy-punct">]</span>
+            <span class="sy-punct">}</span>
+          <span class="sy-punct">}</span>
+        <span class="sy-punct">]</span>
+      <span class="sy-punct">}</span>
+    <span class="sy-punct">}</span>
+  <span class="sy-punct">]</span>
+<span class="sy-punct">}</span>
 </code></pre></div>
 <p>静态值也必须写成合法的 CEL 字符串字面量，因此 JSON 中需要转义双引号。</p>
 <h3 id="s-7-5">7.5 Transform 执行顺序与约束</h3>

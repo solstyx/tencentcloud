@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Render the static document index from catalog.json. Run: python3 tools/build.py."""
+"""Build the document index. Use --highlight to also refresh guide code colors.
 
+The optional highlighting step requires: python3 -m pip install Pygments==2.21.0
+Published pages require no syntax-highlighting scripts or external assets.
+"""
+
+import argparse
 import json
 import re
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -174,7 +179,90 @@ def check_slug(slug, used):
     used.add(slug)
 
 
+CODE_BLOCK = re.compile(
+    r'(?P<opening><pre tabindex="0" aria-label="(?P<label>[^"<>]+)"><code>)'
+    r'(?P<body>.*?)(?P<closing></code></pre>)', re.DOTALL,
+)
+TOKEN_SPAN = re.compile(r'<span class="sy-[a-z]+">|</span>')
+# Recognize only a kubectl YAML heredoc, not arbitrary shell input or output.
+YAML_HEREDOC = re.compile(
+    r'(?m)^(?P<start>[ \t]*kubectl\s+(?:apply|create|replace)[^\n]*?'
+    r'<<-?[ \t]*(?P<quote>[\'\"]?)(?P<end>[A-Za-z_]\w*)(?P=quote)[ \t]*\n)'
+    r'(?P<yaml>(?:(?!^[ \t]*(?P=end)[ \t]*$)[^\n]*\n)+)'
+    r'(?=^[ \t]*(?P=end)[ \t]*$)',
+)
+YAML_NUMBER = re.compile(r'[+-]?(?:0[xX][0-9a-fA-F_]+|[0-9][0-9_]*(?:\.[0-9_]+)?(?:[eE][+-]?[0-9]+)?)')
+
+
+def syntax_renderer():
+    try:
+        from pygments.lexers import get_lexer_by_name
+        from pygments.token import Comment, Keyword, Literal, Name, Number, Operator, Punctuation, String
+    except ImportError as exc:
+        raise SystemExit("Highlighting requires Pygments==2.21.0. See tools/build.py.") from exc
+
+    lexers = {label: get_lexer_by_name(alias) for label, alias in (
+        ("YAML", "yaml"), ("JSON", "json"), ("Bash", "bash"), ("Python", "python"),
+    )}
+    groups = (
+        (Name.Tag, "key"), (Comment, "comment"), (String, "str"), (Number, "num"),
+        (Keyword, "keyword"), (Name.Constant, "keyword"), (Name.Builtin, "name"),
+        (Name.Function, "name"), (Name.Variable, "name"), (Operator, "punct"),
+        (Punctuation, "punct"),
+    )
+
+    def span(token, value, label):
+        escaped = escape(value)
+        if not value.strip():
+            return escaped
+        if label == "YAML" and (token in Literal.Scalar.Plain or token in Name.Variable):
+            if YAML_NUMBER.fullmatch(value):
+                color = "num"
+            elif value.lower() in {"true", "false", "null", "~"}:
+                color = "keyword"
+            else:
+                color = "str"
+        else:
+            color = next((name for kind, name in groups if token in kind), None)
+        return f'<span class="sy-{color}">{escaped}</span>' if color else escaped
+
+    def render_piece(text, label):
+        # Skip lexer preprocessing so tabs, final newline and indentation are not rewritten.
+        tokens = list(lexers[label].get_tokens_unprocessed(text))
+        if "".join(value for _, _, value in tokens) != text:
+            return escape(text)
+        return "".join(span(token, value, label) for _, token, value in tokens)
+
+    def replace_block(match):
+        label = match["label"]
+        if label not in lexers:
+            return match[0]
+        original = match["body"]
+        plain = TOKEN_SPAN.sub("", original)
+        if "<" in plain:
+            return match[0]  # Keep snippets with markup we do not own unchanged.
+        text = unescape(plain)
+        if label == "Bash":
+            pieces, cursor = [], 0
+            for nested in YAML_HEREDOC.finditer(text):
+                yaml_body = nested["yaml"]
+                if not re.match(r'\s*(?:#[^\n]*\n\s*)*(?:---\s*\n\s*)?apiVersion[ \t]*:', yaml_body):
+                    continue
+                pieces.extend((render_piece(text[cursor:nested.end("start")], label), render_piece(yaml_body, "YAML")))
+                cursor = nested.end()
+            pieces.append(render_piece(text[cursor:], label))
+            rendered = "".join(pieces)
+        else:
+            rendered = render_piece(text, label)
+        return match["opening"] + rendered + match["closing"]
+
+    return lambda html: CODE_BLOCK.sub(replace_block, html)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--highlight", action="store_true", help="Refresh static syntax colors in catalog guides")
+    args = parser.parse_args()
     catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
     products = catalog["products"]
     used_products = {"assets", "tools"}
@@ -205,6 +293,14 @@ def main():
     for path, text in pages.items():
         if path.is_file() and not path.read_bytes().startswith(b"<!doctype html>\n<!-- Generated from catalog.json by tools/build.py. -->\n"):
             raise ValueError(f"Refusing to overwrite a non-generated page: {path.relative_to(ROOT)}")
+    if args.highlight:
+        render = syntax_renderer()
+        for route in documents:
+            path = ROOT / route / "index.html"
+            original = path.read_text(encoding="utf-8")
+            updated = render(original)
+            if updated != original:
+                pages[path] = updated
     for path, text in pages.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
