@@ -1,0 +1,45 @@
+{
+  "products": [
+    {
+      "slug": "tke",
+      "code": "TKE",
+      "name": "容器服务",
+      "category": "容器与 Kubernetes",
+      "summary": "面向 Kubernetes 场景的产品选型与成本评估。",
+      "intro": "从计算资源选型入手，了解不同节点模式的能力边界、成本结构和验证方法。",
+      "documents": [
+        {
+          "slug": "native-node-guide",
+          "type": "选型指南",
+          "title": "TKE 原生节点选型指南",
+          "summary": "拆解增值服务费与节点模式，按业务场景对比友商方案，用实际释放的计费用量估算回本。",
+          "topics": ["计费与折扣", "友商对比", "回本测算"]
+        }
+      ]
+    },
+    {
+      "slug": "agr",
+      "name": "Agent Runtime",
+      "category": "Agent 基础设施",
+      "summary": "面向 AI Agent 的运行与治理，提供产品概述和命令行接入文档。",
+      "intro": "了解 Agent 的运行环境、沙箱、工具网关与治理能力，并按需查阅命令行接入文档。",
+      "resources": [
+        {
+          "url": "https://cloud.tencent.com/document/product/1814/129423",
+          "type": "官方文档",
+          "title": "Agent Runtime 概述",
+          "summary": "了解产品定位、核心能力和接入方式。",
+          "topics": ["产品概述", "运行与治理"]
+        },
+        {
+          "url": "https://cloud.tencent.com/document/product/1814/132205",
+          "type": "官方文档",
+          "title": "agr CLI 安装与配置",
+          "summary": "查看命令行工具的安装、配置和连通性检查方法。",
+          "topics": ["CLI", "接入指南"]
+        }
+      ]
+    }
+  ],
+  "featured": "tke/native-node-guide"
+}
