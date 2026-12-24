@@ -35,6 +35,13 @@
           "title": "TKE 集群海光机器操作手册",
           "summary": "查阅节点纳管、驱动检查、DCU 组件部署和整卡验证。",
           "topics": ["海光", "DCU"]
+        },
+        {
+          "slug": "clb-port-pool-guide",
+          "type": "技术指南",
+          "title": "TKE CLBPortPool 使用指南：超级节点与原生节点的公网端口映射",
+          "summary": "为游戏服、会议媒体服务等分配公网端口，按部署方式选择直绑 Pod 或映射到原生节点；以游戏服为例说明配置和取址。",
+          "topics": ["CLBPortPool", "公网端口映射", "超级节点", "原生节点"]
         }
       ]
     },

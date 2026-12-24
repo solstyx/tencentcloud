@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="为游戏服、会议媒体服务等分配公网端口，按部署方式选择直绑 Pod 或映射到原生节点；以游戏服为例说明配置和取址。">
+  <meta name="theme-color" content="#ffffff">
+  <title>TKE CLBPortPool 使用指南：超级节点与原生节点的公网端口映射｜腾讯云产品选型文档</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/site-icon.svg">
+  <link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="top"><div class="wrap top-inner">
+    <a class="brand" href="../../"><img class="brand-mark" src="../../assets/site-icon.svg" alt="" width="35" height="35"><span>腾讯云产品选型文档</span></a>
+    <nav aria-label="主导航"><a href="../">返回产品页</a></nav>
+  </div></header>
+  <main id="main" tabindex="-1">
+<div class="wrap guide-shell">
+
+<nav class="breadcrumb" aria-label="当前位置"><a href="../../">首页</a><span aria-hidden="true">/</span><a href="../">容器服务 · TKE</a><span aria-hidden="true">/</span><span aria-current="page">CLBPortPool 公网端口映射</span></nav><header class="article-head" id="guide-top"><div class="guide-kicker"><span class="eyebrow">容器网络 · 技术指南</span></div><h1>TKE CLBPortPool 使用指南：超级节点与原生节点的公网端口映射</h1><div class="guide-entry"><p>游戏大厅选定战斗服、会议系统选定媒体服务实例后，客户端该连哪个公网端口？CLBPortPool 让多个实例共享一个 CLB 公网地址，用不同端口把流量送到指定后端。下文以游戏服为例，说明如何选择映射方式、配置工作负载并读取实际分配的地址。</p><ul><li><a href="#scenarios"><span class="jump-no">01</span><strong>选部署方式</strong><span>一 Pod 一服或多服，决定端口分给谁。</span></a></li><li><a href="#okg"><span class="jump-no">02</span><strong>我用 OpenKruiseGame</strong><span>在 GameServerSet 中配置网络并读取入口。</span></a></li><li><a href="#agones"><span class="jump-no">03</span><strong>我用 Agones</strong><span>用 Fleet 部署，从分配结果找到目标 Pod。</span></a></li></ul></div></header>
+<div class="reading-grid"><aside class="reading-toc"><details open><summary>本文目录</summary><nav aria-label="本文目录"><ul><li><a class="toc-parent" href="#resources">从一个公网端口找到游戏服</a></li><li><a class="toc-parent" href="#scenarios">按部署方式选映射</a></li><li><a class="toc-parent" href="#prerequisites">安装与开通条件</a></li><li><a class="toc-parent" href="#super-nodes">超级节点：直接绑定 Pod</a><ul><li class="level-3"><a href="#super-single">一 Pod 一 DS：每个 Pod 映射一个前端端口</a></li><li class="level-3"><a href="#super-multi">一 Pod 多 DS：每个 Pod 映射一段连续端口</a></li></ul></li><li><a class="toc-parent" href="#native-nodes">原生节点：确定 CLB 后端是 Pod 还是节点</a><ul><li class="level-3"><a href="#native-single">一 Pod 一 DS：直绑 Pod 或按节点聚合</a></li><li class="level-3"><a href="#native-multi">一 Pod 多 DS：同一节点上的每个 Pod 各取一段</a></li></ul></li><li><a class="toc-parent" href="#okg">用 OpenKruiseGame 部署</a><ul><li class="level-3"><a href="#okg-auto">单端口直绑：让 TencentCloud-CLB 接管</a></li><li class="level-3"><a href="#okg-pool">一 Pod 多 DS：在 GameServerSet 里引用自建池</a></li><li class="level-3"><a href="#okg-host">按原生节点聚合：让 Kubernetes-HostPort 分配节点端口</a></li></ul></li><li><a class="toc-parent" href="#agones">用 Agones 部署</a><ul><li class="level-3"><a href="#agones-pod">直绑 Pod：Fleet 不分配 HostPort</a></li><li class="level-3"><a href="#agones-host">按原生节点聚合：Fleet 动态分配 HostPort</a></li><li class="level-3"><a href="#agones-allocate">从分配结果找到选中游戏服的公网入口</a></li></ul></li><li><a class="toc-parent" href="#lobby">大厅发给玩家哪个地址</a></li><li><a class="toc-parent" href="#capacity">容量、回收与上线核查</a></li><li><a class="toc-parent" href="#references">公开参考资料</a></li></ul></nav></details></aside>
+<article class="reading-content">
+<section class="reading-section"><h2 id="resources">1. 从一个公网端口找到游戏服</h2>
+<p>大厅要把玩家送到指定的游戏服进程（Dedicated Server，简称 DS）。假设 Pod A 和 Pod B 都监听 UDP 7000：大厅选中 A，就发 <code>VIP:20000</code>；选中 B，就发 <code>VIP:20001</code>。玩家连的是负载均衡器（CLB）的地址，由命中的监听器把流量转给相应后端。同一公网 IP 可以服务多个 DS，无需每个 Pod 都有公网 IP。</p>
+<div class="table-scroll" role="region" aria-label="从一个公网端口找到游戏服" tabindex="0"><table>
+<thead>
+<tr>
+<th>要确定什么</th>
+<th>看哪个对象</th>
+<th>看什么字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>哪些 CLB、哪些前端端口可分？一次分几个？</td>
+<td><code>CLBPortPool</code>（集群级）</td>
+<td><code>spec</code> 定义来源、范围和段长；<code>status.loadbalancerStatuses</code> 查看池内 CLB 状态。</td>
+</tr>
+<tr>
+<td>CLB 后端是某个 Pod IP？</td>
+<td><code>CLBPodBinding</code>（命名空间级）</td>
+<td><code>status.state</code> 和 <code>status.portBindings</code> 给出这个 Pod 的绑定状态及端口。</td>
+</tr>
+<tr>
+<td>CLB 后端是某台节点 IP？</td>
+<td><code>CLBNodeBinding</code>（集群级）</td>
+<td>同样看 <code>status.portBindings</code>，这里记录的是节点端口段，不是每个 DS 的入口。</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="guide-figure" id="figure-1"><a href="screenshots/pool-and-bindings.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看图 1 大图（新标签页）"><img src="screenshots/pool-and-bindings.png" alt="同一端口池分给 Pod A 与原生节点 N 的两个段" class="doc-screenshot" data-screenshot="1" loading="eager" decoding="async" width="1560" height="524"></a><figcaption><span>图 01</span> 资源分配关系；虚线连接已分配的端口段和后端，灰色端口尚未分配。<small>点击查看大图</small></figcaption></figure>
+</section>
+<section class="reading-section"><h2 id="scenarios">2. 按部署方式选映射</h2>
+<p>先看 <strong>Pod 里有几个独立监听的 DS</strong>，再看是否需要借原生节点聚合监听器。一个 DS 如果自己管理多个业务房间，只需要它实际监听的网络入口；CLB 不识别业务房间号。</p>
+<div class="table-scroll" role="region" aria-label="按部署方式选映射" tabindex="0"><table>
+<thead>
+<tr>
+<th>你的部署方式</th>
+<th>CLB 后端与分配单位</th>
+<th>从哪里开始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>超级节点 · 一 Pod 一 DS</td>
+<td>Pod IP；每个业务端口分一个前端端口</td>
+<td><a href="#super-single">Pod 单端口配置</a></td>
+</tr>
+<tr>
+<td>超级节点 · 一 Pod 多 DS</td>
+<td>Pod IP；每个 Pod 分一段，段内每个端口对应一个 DS</td>
+<td><a href="#super-multi">Pod 连续端口配置</a></td>
+</tr>
+<tr>
+<td>原生节点 · 一 Pod 一 DS</td>
+<td>通常直绑 Pod。若希望保持一服一 Pod 同时减少监听器，可改为每节点一段</td>
+<td><a href="#native-single">直绑或按节点聚合</a></td>
+</tr>
+<tr>
+<td>原生节点 · 一 Pod 多 DS</td>
+<td>Pod IP；同一台节点上的不同 Pod 也各分一段</td>
+<td><a href="#native-multi">同节点多 Pod 示例</a></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="guide-figure" id="figure-2"><a href="screenshots/four-ds-topologies.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看图 2 大图（新标签页）"><img src="screenshots/four-ds-topologies.png" alt="超级节点和原生节点在一 Pod 一 DS、多 DS 下的四种部署拓扑" class="doc-screenshot" data-screenshot="2" loading="lazy" decoding="async" width="1560" height="628"></a><figcaption><span>图 02</span> 左下为原生节点聚合接法；若按 Pod 直绑，路径与左上一样。<small>点击查看大图</small></figcaption></figure>
+</section>
+<section class="reading-section"><h2 id="prerequisites">3. 安装与开通条件</h2>
+<ol>
+<li>按<a href="https://cloud.tencent.com/document/product/457/111623">腾讯云安装指南</a>核对带宽上移账号、Kubernetes ≥ 1.26、cert-manager、云 API 网络连通性和 CAM 权限，再安装 <code>tke-extend-network-controller</code>。凭据在安装控制器时配置，不放进游戏工作负载。</li>
+<li>准备公网 CLB；核对安全组、协议和端口。把池的前端范围留给控制器专用，不与手工监听器、其他集群或其他业务的端口段重叠。</li>
+<li>普通 CVM 节点不在此插件公开支持范围。将工作负载调度到选定的超级节点或原生节点池；HostPort 路径只用已配置映射的原生节点。</li>
+<li>直绑单端口不要求端口段能力。凡用连续段，先按 <a href="https://cloud.tencent.com/document/product/214/30693">CLB EndPort 说明</a>确认目标实例已开通，复核可用段长和监听器配额。</li>
+</ol>
+<p>以下是三种<strong>网络配置</strong>。池示例中的 <code>lb-REPLACE</code> 换成自己的 CLB ID；<code>exsistedLoadBalancerIDs</code> 是 CRD 的实际拼写。示例端口号只用于演算，前端号以分配结果为准。若采用 <a href="#okg-auto">OKG 自动建池</a>，请直接按该小节配置，不要再为同一路径手建池。</p>
+</section>
+<section class="reading-section"><h2 id="super-nodes">4. 超级节点：直接绑定 Pod</h2>
+<h3 id="super-single">4.1 一 Pod 一 DS：每个 Pod 映射一个前端端口</h3>
+<p>创建 <code>room-single</code>，不设 <code>segmentLength</code>。游戏进程在每个 Pod 内都监听 UDP 7000。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">networking.cloud.tencent.com/v1alpha1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">CLBPortPool</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">room-single</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">startPort</span><span class="sy-punct">:</span> <span class="sy-num">20000</span>
+  <span class="sy-key">endPort</span><span class="sy-punct">:</span> <span class="sy-num">20999</span>
+  <span class="sy-key">exsistedLoadBalancerIDs</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">lb-REPLACE</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span>
+</code></pre></div>
+<p>将下面的 <code>metadata</code> 合并到 <strong>Pod 模板</strong>；例如 StatefulSet 的 <code>spec.template</code>，不是 StatefulSet 顶层。规则 <code>7000 UDP room-single</code> 的第一列是<strong>后端</strong>端口。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+    <span class="sy-key">networking.cloud.tencent.com/enable-clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+    <span class="sy-key">networking.cloud.tencent.com/clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">7000</span> <span class="sy-str">UDP</span> <span class="sy-str">room-single</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<p>每扩一个 Pod，就多一个 UDP 监听器。大厅按目标 Pod 读取实际入口；两个 Pod 虽然都用 7000，分得的公网端口不同。使用游戏编排器时见 <a href="#okg">OKG</a> 或 <a href="#agones">Agones</a>。</p>
+<h3 id="super-multi">4.2 一 Pod 多 DS：每个 Pod 映射一段连续端口</h3>
+<p>假设一个 Pod 运行 10 个 DS，各自监听 UDP 7000–7009。创建段长为 10 的池，只在 Pod 模板里声明后端起点 7000。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">networking.cloud.tencent.com/v1alpha1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">CLBPortPool</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">room-segment</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">startPort</span><span class="sy-punct">:</span> <span class="sy-num">30000</span>
+  <span class="sy-key">endPort</span><span class="sy-punct">:</span> <span class="sy-num">30999</span>
+  <span class="sy-key">segmentLength</span><span class="sy-punct">:</span> <span class="sy-num">10</span>
+  <span class="sy-key">exsistedLoadBalancerIDs</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">lb-REPLACE</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span>
+</code></pre></div>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-comment"># Pod 模板片段</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+    <span class="sy-key">networking.cloud.tencent.com/enable-clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+    <span class="sy-key">networking.cloud.tencent.com/clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">7000</span> <span class="sy-str">UDP</span> <span class="sy-str">room-segment</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<figure class="guide-figure" id="figure-3"><a href="screenshots/pod-port-offset.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看图 3 大图（新标签页）"><img src="screenshots/pod-port-offset.png" alt="公网段中三个端口到同一 Pod 的三个 DS 的逐端口映射" class="doc-screenshot" data-screenshot="3" loading="lazy" decoding="async" width="1560" height="536"></a><figcaption><span>图 03</span> 段内偏移为 1：公网 30001 对应同一 Pod 的 7001。<small>点击查看大图</small></figcaption></figure>
+<p>若 Pod A 获配 30000–30009，第 2 个 DS 监听 7001，大厅应发 <code>VIP:30001</code>。映射关系是 <strong>前端起点 +（DS 端口 − 后端起点）</strong>。控制器不负责启动这 10 个进程；端口分工、空闲 DS 登记及排空由业务负责。某个 DS 退出，只撤下它的入口；缩整个 Pod，要先排空全部 DS。</p>
+<p>若进程端口不连续，也可以用单端口池按端口分别声明；此时按声明的端口数占用监听器，不享受一段一个监听器的效果。</p>
+</section>
+<section class="reading-section"><h2 id="native-nodes">5. 原生节点：确定 CLB 后端是 Pod 还是节点</h2>
+<h3 id="native-single">5.1 一 Pod 一 DS：直绑 Pod 或按节点聚合</h3>
+<p><strong>按 Pod 直绑</strong>最简单：使用<a href="#super-single">单端口池及 Pod 模板</a>，只把工作负载调度到原生节点。没有 HostPort，查看 <code>CLBPodBinding</code> 即可。</p>
+<p><strong>按节点聚合</strong>适合不能把多个 DS 放进一个 Pod、但单端口监听器配额紧张的情况。CLB 给每台节点映射一整段；Agones 或 OKG 给节点上的不同 Pod 分配不同的 HostPort。示例中两个 DS 都监听 7654。</p>
+<figure class="guide-figure" id="figure-4"><a href="screenshots/node-hostport-routing.png" class="doc-screenshot-link" target="_blank" rel="noopener" aria-label="查看图 4 大图（新标签页）"><img src="screenshots/node-hostport-routing.png" alt="玩家连接 VIP 的 40003 或 40004，分别到节点端口 7003 或 7004，再到对应 Pod 的 7654" class="doc-screenshot" data-screenshot="4" loading="lazy" decoding="async" width="1560" height="468"></a><figcaption><span>图 04</span> 同一节点上的两个 Pod 都监听 7654，由各自的 HostPort 区分。<small>点击查看大图</small></figcaption></figure>
+<p><strong>① 建池。</strong> 假设编排器的 HostPort 范围是 7000–8000（含两端），每台节点需要 1,001 个连续前端端口，<code>segmentLength</code> 填 1001。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">apiVersion</span><span class="sy-punct">:</span> <span class="sy-str">networking.cloud.tencent.com/v1alpha1</span>
+<span class="sy-key">kind</span><span class="sy-punct">:</span> <span class="sy-str">CLBPortPool</span>
+<span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">room-node</span>
+<span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">startPort</span><span class="sy-punct">:</span> <span class="sy-num">40000</span>
+  <span class="sy-key">endPort</span><span class="sy-punct">:</span> <span class="sy-num">64999</span>
+  <span class="sy-key">segmentLength</span><span class="sy-punct">:</span> <span class="sy-num">1001</span>
+  <span class="sy-key">exsistedLoadBalancerIDs</span><span class="sy-punct">:</span> <span class="sy-punct">[</span><span class="sy-str">&quot;</span><span class="sy-str">lb-REPLACE</span><span class="sy-str">&quot;</span><span class="sy-punct">]</span>
+</code></pre></div>
+<p><strong>② 给目标原生节点设置 Node 注解。</strong> 这是节点池中 Node 的配置，不是 Pod 模板。<code>7000</code> 是编排器 HostPort 范围的起点；若实际为 8000–9000，则改成 <code>8000 UDP room-node</code>，段长仍为 1001。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">metadata</span><span class="sy-punct">:</span>
+  <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+    <span class="sy-key">networking.cloud.tencent.com/enable-clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+    <span class="sy-key">networking.cloud.tencent.com/clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">7000</span> <span class="sy-str">UDP</span> <span class="sy-str">room-node</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<p><strong>③ 在工作负载里启用动态 HostPort 和结果回写。</strong> 根据所用框架合并 <a href="#okg-host">OKG GameServerSet 片段</a> 或 <a href="#agones-host">Agones Fleet 片段</a>，不要叠加 Pod 直绑注解。当节点段起点为 40000、Pod 获配 HostPort 7003 时，大厅读到的公网端口为 <code>40000 + (7003 − 7000) = 40003</code>。节点内新增 Pod 复用该段；新增节点另取一段。</p>
+<h3 id="native-multi">5.2 一 Pod 多 DS：同一节点上的每个 Pod 各取一段</h3>
+<p>使用<a href="#super-multi">段长 10 的池和 Pod 模板</a>，调度到原生节点即可。不配置 Node 注解，也不申请 HostPort。假设同一节点上的两个 Pod 都运行 10 个 DS，内部端口都是 7000–7009：</p>
+<div class="table-scroll" role="region" aria-label="原生节点：确定 CLB 后端是 Pod 还是节点" tabindex="0"><table>
+<thead>
+<tr>
+<th>大厅选中</th>
+<th>玩家连接</th>
+<th>CLB 后端</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pod A 的第 2 个 DS</td>
+<td><code>VIP:30001</code></td>
+<td><code>Pod A IP:7001</code></td>
+</tr>
+<tr>
+<td>Pod B 的第 2 个 DS</td>
+<td><code>VIP:30011</code></td>
+<td><code>Pod B IP:7001</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>这里是 1 台节点、2 个 Pod、<strong>2 个 UDP 段监听器</strong>。不要因为 Pod 在同一台机器上，就共用一个公网段起点。节点维护前，要排空这台节点上各 Pod 中的 DS。</p>
+</section>
+<section class="reading-section"><h2 id="okg">6. 用 OpenKruiseGame 部署</h2>
+<p>OpenKruiseGame（OKG）用 <code>GameServerSet</code> 管理游戏服。先决定<strong>谁建池</strong>：每服一个端口、想从 GameServer 读公网地址，可以交给 <code>TencentCloud-CLB</code>；需要每个 Pod 一整段，就使用自建池和 Pod 模板；按原生节点聚合则用 <code>Kubernetes-HostPort</code>。</p>
+<h3 id="okg-auto">6.1 单端口直绑：让 TencentCloud-CLB 接管</h3>
+<p>在 OKG manager 的网络插件配置 <code>config.toml</code> 中，确认 <code>[tencentcloud]</code> 下的 <code>enable = true</code>；TKE 网络控制器启动时还需要能发现 OKG 的 GameServerSet API。以下片段合并到已有的 GameServerSet，保留原有镜像、调度和游戏服配置。示例使用 IPv4 VIP、单 UDP 端口。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">network</span><span class="sy-punct">:</span>
+    <span class="sy-key">networkType</span><span class="sy-punct">:</span> <span class="sy-str">TencentCloud-CLB</span>
+    <span class="sy-key">networkConf</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">ClbIds</span>
+        <span class="sy-key">value</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">lb-REPLACE</span><span class="sy-str">&quot;</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">MinPort</span>
+        <span class="sy-key">value</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">20000</span><span class="sy-str">&quot;</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">PortProtocols</span>
+        <span class="sy-key">value</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">7000/UDP</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<ol>
+<li><strong>TKE 根据 <code>ClbIds</code> 和 <code>MinPort</code> 建池。</strong> 例如 <code>game</code> 命名空间下的 <code>arena</code> 会得到 <code>game-arena</code>。<code>MinPort</code> 是前端分配起点，不是给第一个 Pod 锁定端口；这条自动建池路径不声明前端上界或段长，需规划专用 CLB 或专用范围。</li>
+<li><strong>OKG 根据 <code>PortProtocols</code> 写入 Pod 映射需求。</strong> TKE 创建 <code>CLBPodBinding</code>、配置 CLB 并把结果写回 Pod。不要同时手工改这个池或给同一个 Pod 再写一套直绑规则。</li>
+<li><strong>大厅从 OKG GameServer 取入口。</strong> 在 <code>status.networkStatus.currentNetworkState</code> 为 <code>Ready</code> 后，从 <code>externalAddresses[].ports[]</code> 选择业务端口名（本例为 <code>7000</code>）及 <code>UDP</code>，取配对的地址与前端端口；业务进程也就绪后才发给玩家。若池未出现，先查 GameServerSet 名称、网络类型及控制器是否识别 OKG；若池有了但地址为空，再查 Pod 注解和 Binding。</li>
+</ol>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>kubectl get clbportpool game-arena
+kubectl get gameservers.game.kruise.io <span class="sy-str">&quot;</span><span class="sy-name">$GS</span><span class="sy-str">&quot;</span> -n <span class="sy-str">&quot;</span><span class="sy-name">$NS</span><span class="sy-str">&quot;</span> -o json <span class="sy-punct">|</span> jq <span class="sy-str">&#x27;.status.networkStatus | {currentNetworkState,externalAddresses}&#x27;</span>
+</code></pre></div>
+<h3 id="okg-pool">6.2 一 Pod 多 DS：在 GameServerSet 里引用自建池</h3>
+<p>先建 <a href="#super-multi"><code>room-segment</code></a>。将下面片段合并到 GameServerSet，<strong>不选</strong> <code>TencentCloud-CLB</code>。OKG 创建 Pod，TKE 给该 Pod 分段；大厅从 Pod 的 <code>clb-port-mapping-result</code> 取段，不指望 OKG 自动生成 10 条房间记录。若只用一个业务端口且已有管理员维护的池，把池名改为 <code>room-single</code> 即可走单端口直绑。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">gameServerTemplate</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">networking.cloud.tencent.com/enable-clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+        <span class="sy-key">networking.cloud.tencent.com/clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">7000</span> <span class="sy-str">UDP</span> <span class="sy-str">room-segment</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<h3 id="okg-host">6.3 按原生节点聚合：让 Kubernetes-HostPort 分配节点端口</h3>
+<p>先完成<a href="#native-single">节点池与 Node 注解</a>，并确认 OKG 已启用 <code>Kubernetes-HostPort</code>。若 OKG 使用默认的 8000–9000，Node 注解应从 <strong>8000</strong> 起，而不是照抄 Agones 示例的 7000。下面 <code>game</code> 必须是现有容器名，7654 是游戏进程监听端口。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">network</span><span class="sy-punct">:</span>
+    <span class="sy-key">networkType</span><span class="sy-punct">:</span> <span class="sy-str">Kubernetes-HostPort</span>
+    <span class="sy-key">networkConf</span><span class="sy-punct">:</span>
+      <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">ContainerPorts</span>
+        <span class="sy-key">value</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">game:7654/UDP</span><span class="sy-str">&quot;</span>
+  <span class="sy-key">gameServerTemplate</span><span class="sy-punct">:</span>
+    <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+      <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+        <span class="sy-key">networking.cloud.tencent.com/enable-clb-hostport-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<p>OKG 分配 HostPort；TKE 根据 Node 绑定，把这个 Pod 对应的 CLB 公网入口写入 <code>clb-hostport-mapping-result</code>。<strong>这条路径不要发 OKG 的 <code>externalAddresses</code></strong>：HostPort 插件在该字段返回的是节点地址和 HostPort，不是 CLB 的 VIP 和前端端口。</p>
+</section>
+<section class="reading-section"><h2 id="agones">7. 用 Agones 部署</h2>
+<p>Agones 的 <code>Fleet</code> 维护 GameServer，<code>GameServerAllocation</code> 为匹配请求选服。<strong>Agones 选中哪台服，与这台服的 CLB 地址是多少，是两次不同的查询。</strong> 两种接法都由管理员预建池，不需要 <code>TencentCloud-CLB</code> 插件。</p>
+<h3 id="agones-pod">7.1 直绑 Pod：Fleet 不分配 HostPort</h3>
+<p>先建 <a href="#super-single"><code>room-single</code></a>。合并下面的 Fleet 片段：外层 <code>spec.template.spec.ports</code> 是 <strong>GameServer 的端口策略</strong>；内层 <code>template.metadata.annotations</code> 才是 <strong>TKE 读取的 Pod 注解</strong>。直绑不需要 HostPort；若显式声明端口，选 <code>None</code>。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">ports</span><span class="sy-punct">:</span>
+        <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">game</span>
+          <span class="sy-key">portPolicy</span><span class="sy-punct">:</span> <span class="sy-str">None</span>
+          <span class="sy-key">containerPort</span><span class="sy-punct">:</span> <span class="sy-num">7000</span>
+          <span class="sy-key">protocol</span><span class="sy-punct">:</span> <span class="sy-str">UDP</span>
+      <span class="sy-key">template</span><span class="sy-punct">:</span>
+        <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+          <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+            <span class="sy-key">networking.cloud.tencent.com/enable-clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+            <span class="sy-key">networking.cloud.tencent.com/clb-port-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">7000</span> <span class="sy-str">UDP</span> <span class="sy-str">room-single</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<p>一 Pod 多 DS 时，将最后一行改为 <code>7000 UDP room-segment</code>，并让业务实际监听 7000–7009。每个 Fleet 副本仍只产生一个 GameServer，不会因为池的段长是 10 就生成 10 个可独立分配的 GameServer；大厅需要维护 GameServer 内各 DS 的占用状态。</p>
+<h3 id="agones-host">7.2 按原生节点聚合：Fleet 动态分配 HostPort</h3>
+<p>先建 <a href="#native-single"><code>room-node</code> 并设置 Node 注解</a>。<code>Dynamic</code> 让 Agones 分配节点端口；TKE 根据节点已绑定的端口段，为每个 Pod 回写公网结果。若使用自定义 Agones 端口范围，Node 注解起点和段长都要随之对齐。</p>
+<div class="code-panel"><div class="code-bar"><span>YAML</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="YAML"><code><span class="sy-key">spec</span><span class="sy-punct">:</span>
+  <span class="sy-key">template</span><span class="sy-punct">:</span>
+    <span class="sy-key">spec</span><span class="sy-punct">:</span>
+      <span class="sy-key">ports</span><span class="sy-punct">:</span>
+        <span class="sy-punct">-</span> <span class="sy-key">name</span><span class="sy-punct">:</span> <span class="sy-str">game</span>
+          <span class="sy-key">portPolicy</span><span class="sy-punct">:</span> <span class="sy-str">Dynamic</span>
+          <span class="sy-key">containerPort</span><span class="sy-punct">:</span> <span class="sy-num">7654</span>
+          <span class="sy-key">protocol</span><span class="sy-punct">:</span> <span class="sy-str">UDP</span>
+      <span class="sy-key">template</span><span class="sy-punct">:</span>
+        <span class="sy-key">metadata</span><span class="sy-punct">:</span>
+          <span class="sy-key">annotations</span><span class="sy-punct">:</span>
+            <span class="sy-key">networking.cloud.tencent.com/enable-clb-hostport-mapping</span><span class="sy-punct">:</span> <span class="sy-str">&quot;</span><span class="sy-str">true</span><span class="sy-str">&quot;</span>
+</code></pre></div>
+<p>游戏进程仍监听 7654；不要让它监听 CLB 的 40003。与直绑方式相比，除了端口策略变成 <code>Dynamic</code>，Pod 注解也换成了 <code>enable-clb-hostport-mapping</code>。</p>
+<h3 id="agones-allocate">7.3 从分配结果找到选中游戏服的公网入口</h3>
+<p>建议游戏进程在<strong>映射已就绪、自己也能接客</strong>后再调用 Agones SDK 的 <code>Ready()</code>。大厅发起分配，确认返回 <code>Allocated</code>，取 <code>status.gameServerName</code>。在同一命名空间按 <code>agones.dev/gameserver</code> 标签找到该服的当前 Pod；读取与你选的接法对应的结果。不要把 Allocation 默认的 <code>address:ports</code> 当作 TKE 已替换好的 CLB 地址。</p>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code><span class="sy-comment"># GS 取自本次成功分配响应的 status.gameServerName；NS 为分配所在命名空间
+</span><span class="sy-comment"># 直绑使用下一行；节点聚合时将 KEY 改为 clb-hostport-mapping-result
+</span><span class="sy-name">KEY</span><span class="sy-punct">=</span>clb-port-mapping-result
+kubectl get pods -n <span class="sy-str">&quot;</span><span class="sy-name">$NS</span><span class="sy-str">&quot;</span> -l <span class="sy-str">&quot;</span><span class="sy-str">agones.dev/gameserver=</span><span class="sy-name">$GS</span><span class="sy-str">&quot;</span> -o json <span class="sy-punct">|</span> jq --arg key <span class="sy-str">&quot;</span><span class="sy-str">networking.cloud.tencent.com/</span><span class="sy-name">$KEY</span><span class="sy-str">&quot;</span> <span class="sy-str">&#x27;.items[] | select(.metadata.deletionTimestamp == null) | {pod:.metadata.name, mappings:((.metadata.annotations[$key] // &quot;[]&quot;) | fromjson)}&#x27;</span>
+</code></pre></div>
+<p>如果没有有效记录，不发地址。单端口按该记录直接取值；若选择每 Pod 一段，还需定位该 GameServer 中实际选中的 DS，再按段内偏移发号。</p>
+</section>
+<section class="reading-section"><h2 id="lobby">8. 大厅发给玩家哪个地址</h2>
+<div class="table-scroll" role="region" aria-label="大厅发给玩家哪个地址" tabindex="0"><table>
+<thead>
+<tr>
+<th>使用哪种接法</th>
+<th>从哪里读</th>
+<th>大厅发什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OKG <code>TencentCloud-CLB</code> 单端口直绑</td>
+<td>GameServer 的 <code>status.networkStatus.externalAddresses</code></td>
+<td>对应业务端口与协议的公网地址、前端端口</td>
+</tr>
+<tr>
+<td>显式建池，单端口直绑（OKG / Agones）</td>
+<td>目标 Pod 的 <code>clb-port-mapping-result</code></td>
+<td><code>ips</code> 中的适用 IP 或 <code>hostname</code>，加 <code>loadbalancerPort</code></td>
+</tr>
+<tr>
+<td>显式建池，每 Pod 一整段（OKG / Agones）</td>
+<td>同一 Pod 结果中的 <code>port</code>、<code>endPort</code>、<code>loadbalancerPort</code>、<code>loadbalancerEndPort</code></td>
+<td>用选中 DS 的后端端口计算偏移，不能把同一个段首发给所有玩家</td>
+</tr>
+<tr>
+<td>节点段 + HostPort（OKG / Agones）</td>
+<td>目标 Pod 的 <code>clb-hostport-mapping-result</code></td>
+<td>按池、协议、<code>containerPort</code> 和实际 <code>hostPort</code> 选记录，发其中的公网地址和 <code>loadbalancerPort</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Pod 注解都带 <code>networking.cloud.tencent.com/</code> 前缀。直绑和 HostPort 分别检查 <code>clb-port-mapping-status</code>、<code>clb-hostport-mapping-status</code>；状态为 <code>Ready</code> 且对应记录完整才可使用。服务内也可以用 Downward API <strong>卷文件</strong>读取更新后的结果，不要从启动时注入的一次性环境变量等后续更新。</p>
+<p><strong>例：同一 Pod 的第二个 DS。</strong> 映射返回后端 7000–7009、前端 30000–30009；大厅选中监听 7001 的 DS，就把 <code>VIP:30001/UDP</code> 登记到这个房间。若该 DS 正在排空，即使整个 Pod 的网络状态仍是 Ready，也要停止发放它的入口。Pod 重建后重新登记，不沿用缓存中的旧地址。</p>
+</section>
+<section class="reading-section"><h2 id="capacity">9. 容量、回收与上线核查</h2>
+<p>假设 1,000 个 DS、一个公网池，每个 DS 监听一个 UDP 端口。监听器配额与可用前端端口是两份预算：</p>
+<div class="table-scroll" role="region" aria-label="方案" tabindex="0"><table>
+<thead>
+<tr>
+<th>方案</th>
+<th>部署方式</th>
+<th>所需监听器</th>
+<th>占用的 CLB 前端端口号</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pod 单端口</td>
+<td>1,000 个 Pod × 1 个 DS</td>
+<td>1,000 个单端口监听器</td>
+<td>1,000</td>
+</tr>
+<tr>
+<td>Pod 端口段</td>
+<td>100 个 Pod × 10 个 DS</td>
+<td>100 个段监听器</td>
+<td>100 段 × 10 = 1,000</td>
+</tr>
+<tr>
+<td>节点 HostPort 段</td>
+<td>20 台节点 × 50 个 Pod，每节点预留 7000–8000</td>
+<td>20 个段监听器</td>
+<td>20 段 × 1,001 = 20,020</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>少用监听器，不一定少占端口。</strong> 按节点聚合时，每台节点即使只运行 50 个 DS，也要预留一个完整段。表中数字是总需求，不是单台 CLB 的承载保证。同号的 TCP 和 UDP 分别占监听器；若每个 DS 都要映射到两条线路，需求也要按两份计算。</p>
+<div class="table-scroll" role="region" aria-label="上线前的问题" tabindex="0"><table>
+<thead>
+<tr>
+<th>上线前的问题</th>
+<th>怎么判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>端口、监听器、带宽哪一个先满？</td>
+<td>同时核对可用连续端口、实例监听器配额和余量、峰值带宽、包量、连接数。控制器预创建监听器可减少分配等待，不会降低监听器数。容量不足时可加入同类 CLB；若按实例提额，按实填 <code>listenerQuota</code>，不要同时开启 <code>autoCreate.enabled</code>。</td>
+</tr>
+<tr>
+<td>Pod 重建后还用原地址吗？</td>
+<td><strong>默认不保证。</strong> 注解自动创建的绑定通常跟随对象回收。在本文版本中，可在 Pod 模板上预设 <code>networking.cloud.tencent.com/retain: "true"</code>，使首次创建的绑定不随原 Pod 回收；适用于同命名空间、同名重建、原池和 CLB 仍有效的工作负载。不是给已存在绑定事后补标签，也不适用于名字随机变化的 Pod 自动续用。保留绑定要安排最终回收；网络入口复用不恢复房间内存状态或已有连接。</td>
+</tr>
+<tr>
+<td>创建成功却拿不到地址？</td>
+<td>依次查看池状态、绑定状态和事件。<code>NodeTypeNotSupported</code> 查实际节点类型；<code>NoPortAvailable</code> 查空闲连续段、协议、配额；<code>PortPoolNotFound</code> 查池名；节点聚合报 <code>NoClbBoundNode</code> 查节点注解和 <code>CLBNodeBinding</code>。若已 Ready 但进不去，再核对安全组、协议和进程监听端口。</td>
+</tr>
+<tr>
+<td>如何升级或退场？</td>
+<td>升级使用原 Helm release 和 namespace，不要先卸载；卸载可能删除 CRD 及资源。删池不是无损重置：控制器自动创建的 CLB 有整实例清理语义；已有 CLB 也可能清理池内托管监听器。先停发新房间、排空流量，再回收资源。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>只读核查示例</strong>（在目标集群运行，先设置 <code>POOL</code>、<code>NS</code>、<code>POD</code> 和 <code>NODE</code> 为目标对象名）：</p>
+<div class="code-panel"><div class="code-bar"><span>Bash</span><button type="button" data-copy hidden>复制代码</button></div><pre tabindex="0" aria-label="Bash"><code>kubectl get clbportpool <span class="sy-str">&quot;</span><span class="sy-name">$POOL</span><span class="sy-str">&quot;</span> -o yaml
+kubectl get pod -n <span class="sy-str">&quot;</span><span class="sy-name">$NS</span><span class="sy-str">&quot;</span> <span class="sy-str">&quot;</span><span class="sy-name">$POD</span><span class="sy-str">&quot;</span> -o wide
+kubectl get clbpodbinding -n <span class="sy-str">&quot;</span><span class="sy-name">$NS</span><span class="sy-str">&quot;</span> <span class="sy-str">&quot;</span><span class="sy-name">$POD</span><span class="sy-str">&quot;</span> -o yaml   <span class="sy-comment"># Pod 直绑
+</span>kubectl get clbnodebinding <span class="sy-str">&quot;</span><span class="sy-name">$NODE</span><span class="sy-str">&quot;</span> -o yaml          <span class="sy-comment"># 节点聚合
+</span>kubectl get pod -n <span class="sy-str">&quot;</span><span class="sy-name">$NS</span><span class="sy-str">&quot;</span> <span class="sy-str">&quot;</span><span class="sy-name">$POD</span><span class="sy-str">&quot;</span> -o json <span class="sy-punct">|</span> jq <span class="sy-str">&#x27;.metadata.annotations | with_entries(select(.key | startswith(&quot;networking.cloud.tencent.com/&quot;)))&#x27;</span>
+</code></pre></div>
+<p><strong>按实际部署验收，不只测段首：</strong>超级节点一 Pod 一 DS，分别连接两个 Pod 的入口，确认各自返回不同的 DS ID；超级节点一 Pod 多 DS，连接同一 Pod 的段首和段尾，确认到达两个不同 DS；原生节点一 Pod 一 DS 若走 HostPort，选择同节点上两个 Pod，对照各自的 HostPort 结果；原生节点一 Pod 多 DS，连接同节点两个 Pod 的同一偏移，确认即便容器端口相同也不会串服。最后检查重建或缩容后，大厅不会再发放已退出 DS 的旧地址。</p>
+</section>
+<section class="reading-section"><h2 id="references">公开参考资料</h2>
+<p>核对日期：2026-12-24。端口池以 TKE 扩展网络控制器 v2.7.0 为基线；OKG 框架示例对照 v1.1.0，Agones 端口及分配语义参考其官方规范。其他版本请核对对应实现，尤其不要套用旧的 DedicatedCLBListener 插件示例。</p>
+<ul>
+<li><a href="https://cloud.tencent.com/document/product/457/111623">腾讯云 TKE：使用 CLB 为 Pod 分配公网地址映射</a> — 安装前提与节点支持范围。</li>
+<li><a href="https://github.com/tkestack/tke-extend-network-controller/blob/335229968175dca0b61bd5f07196c19775479d1a/docs/clb-port-pool.md">TKE 扩展网络控制器：CLB 端口池使用指南（固定代码版本）</a> · <a href="https://github.com/tkestack/tke-extend-network-controller/blob/335229968175dca0b61bd5f07196c19775479d1a/docs/api.md">CRD 字段参考</a> · <a href="https://github.com/tkestack/tke-extend-network-controller/blob/335229968175dca0b61bd5f07196c19775479d1a/internal/controller/clbbinding.go#L1570-L1648">绑定生命周期实现</a>。</li>
+<li><a href="https://cloud.tencent.com/document/product/214/30693">腾讯云 CLB：创建监听器（含 EndPort）</a> · <a href="https://cloud.tencent.com/document/product/214/6187">CLB 使用约束</a>。</li>
+<li><a href="https://openkruise.io/zh/kruisegame/user-manuals/network">OKG 网络模型</a> · <a href="https://github.com/openkruise/kruise-game/blob/v1.1.0/cloudprovider/tencentcloud/clb.go">TencentCloud-CLB 状态回填</a> · <a href="https://github.com/openkruise/kruise-game/blob/v1.1.0/cloudprovider/kubernetes/hostPort.go">HostPort 分配与网络状态</a>。</li><li><a href="https://github.com/tkestack/tke-extend-network-controller/blob/335229968175dca0b61bd5f07196c19775479d1a/internal/controller/gameserverset_controller.go">TKE 为 GameServerSet 维护端口池的字段与命名</a>。</li><li>Agones：<a href="https://agones.dev/site/docs/reference/fleet/">Fleet 模板</a> · <a href="https://agones.dev/site/docs/reference/gameserver/">端口策略</a> · <a href="https://agones.dev/site/docs/reference/gameserverallocation/">GameServerAllocation</a> · <a href="https://agones.dev/site/docs/guides/client-sdks/">SDK Ready()</a>。</li></ul>
+</section>
+<nav class="reading-next" aria-label="继续阅读"><a href="../node-selection-guide/"><span>同产品继续阅读</span><strong>TKE 节点选型指南 →</strong></a><a href="#guide-top">返回顶部 ↑</a></nav></article>
+</div></div><span class="sr-only" aria-live="polite" data-copy-status></span><script>
+const status = document.querySelector("[data-copy-status]");
+if (navigator.clipboard) {
+  document.querySelectorAll("[data-copy]").forEach(button => {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      const code = button.closest(".code-panel").querySelector("code");
+      try { await navigator.clipboard.writeText(code.textContent); status.textContent = "已复制代码"; }
+      catch { status.textContent = "未能复制，请手动选取代码"; }
+      const label = status.textContent;
+      button.textContent = label;
+      window.clearTimeout(button.resetTimer);
+      button.resetTimer = window.setTimeout(() => { button.textContent = "复制代码"; }, 1600);
+    });
+  });
+}
+const contents = document.querySelector(".reading-toc details");
+const desktop = window.matchMedia("(min-width: 861px)");
+const syncContents = () => { if (contents) contents.open = desktop.matches; };
+syncContents();
+desktop.addEventListener("change", syncContents);
+contents?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+  if (!desktop.matches) contents.open = false;
+}));
+const reveal = () => {
+  const target = document.getElementById(location.hash.slice(1));
+  const disclosure = target?.closest("details");
+  if (disclosure && !disclosure.open) { disclosure.open = true; target.scrollIntoView(); }
+};
+window.addEventListener("hashchange", reveal);
+reveal();
+</script>
+  </main>
+  <footer class="foot"><div class="wrap"><strong>腾讯云产品选型文档</strong><span>选型参考 · 产品能力与价格以官方文档和正式报价为准</span></div></footer>
+</body>
+</html>
